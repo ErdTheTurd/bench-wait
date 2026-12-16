@@ -78,10 +78,10 @@ export const OPTIONS = {
 
 export const ACTIVITY = {
   breathe: "just sitting with it",
-  read: "reading a folded letter",
+  read: "reading on a phone",
   swing: "swinging one foot",
-  doze: "almost asleep",
-  watch: "checking a watch",
+  doze: "slumped, nearly asleep",
+  watch: "elbow on the backrest",
 };
 
 const ENUM_KEYS = Object.keys(OPTIONS);

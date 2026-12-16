@@ -5,7 +5,8 @@ import {
   paintSky,
   paintGroundBand,
   paintTree,
-  paintBench,
+  paintRoadBeyond,
+  paintBenchForeground,
   paintPigeon,
   paintLeaf,
   leafSprite,
@@ -31,34 +32,13 @@ function paintParkScene(ctx, layout) {
   const { w, h, groundY, hipY, bench } = layout;
   const rng = mulberry32(7);
   paintSky(ctx, w, h, groundY, c, 12);
-  birdStroke(ctx, w * 0.58, 120, 7, c.ink);
-  birdStroke(ctx, w * 0.64, 148, 5, c.ink);
-  birdStroke(ctx, w * 0.22, 96, 6, c.ink);
+  birdStroke(ctx, w * 0.42, hipY - 190, 5, c.ink);
+  birdStroke(ctx, w * 0.55, hipY - 210, 4, c.ink);
   paintGroundBand(ctx, w, groundY, h, c, 14);
-  paintTree(ctx, c, Math.max(70, bench.x1 - 210), groundY, 1, 200);
-  if (w > 1000) paintTree(ctx, c, Math.min(w - 80, bench.x2 + 230), groundY + 8, 0.72, 311);
-  paintBench(ctx, c, layout);
-
-  const pathY = groundY - 36;
-  paintWash(
-    ctx,
-    (cx) => {
-      cx.beginPath();
-      cx.moveTo(-20, pathY);
-      cx.quadraticCurveTo(w * 0.3, pathY - 16, w * 0.55, pathY + 6);
-      cx.quadraticCurveTo(w * 0.85, pathY - 2, w + 20, pathY - 8);
-      cx.lineTo(w + 20, pathY + 48);
-      cx.quadraticCurveTo(w * 0.4, pathY + 30, -20, pathY + 44);
-      cx.closePath();
-    },
-    shade(c.ochre, 8),
-    18,
-    { layers: 10, alpha: 0.08 },
-  );
-
-  drawSign(ctx, c, layout);
-  if (bench.x1 > 90) drawLamp(ctx, c, bench.x1 - 78, hipY, groundY);
-  const puddleX = Math.min(w - 90, bench.x2 + 110);
+  paintRoadBeyond(ctx, c, layout);
+  paintTree(ctx, c, Math.max(40, bench.x1 - 240), groundY, 0.88, 200);
+  if (w > 1000) paintTree(ctx, c, Math.min(w - 50, bench.x2 + 200), groundY + 6, 0.65, 311);
+  const puddleX = bench.x2 + 60;
   paintWash(
     ctx,
     (cx) => {
@@ -71,7 +51,6 @@ function paintParkScene(ctx, layout) {
   );
   paintPigeon(ctx, bench.x1 + 30, groundY - 8, 31, 1.15, false);
   paintPigeon(ctx, puddleX + 36, groundY - 4, 44, 0.95, true);
-  drawWear(ctx, c, layout);
 
   const leafColors = [c.ochre, c.terra, c.leaf, c.ochreDeep];
   for (let i = 0; i < 7; i += 1) {
@@ -191,7 +170,7 @@ function cloneCanvas(src) {
 
 export function renderPark(layout) {
   const c = palette();
-  const baked = bake(`park-v3-${layout.id}`, layout.w, layout.h, (ctx, w, h) => {
+  const baked = bake(`park-v5-behind-${layout.id}`, layout.w, layout.h, (ctx, w, h) => {
     ctx.fillStyle = c.paper;
     ctx.fillRect(0, 0, w, h);
     paintParkScene(ctx, layout);
@@ -200,7 +179,7 @@ export function renderPark(layout) {
   const wrap = el("div", {
     class: "park",
     role: "img",
-    "aria-label": "A park bench at a quiet local stop, late in the afternoon",
+    "aria-label": "People waiting on a bench, seen from behind, facing a quiet local stop",
   });
   wrap.append(canvasToElement(cloneCanvas(baked), "park-canvas"));
   const leafColors = [c.ochre, c.terra, c.leaf, c.ochreDeep];
@@ -226,15 +205,30 @@ export function renderPark(layout) {
   return wrap;
 }
 
+export function renderBenchForeground(layout) {
+  const c = palette();
+  const baked = bake(`bench-fore-v2-${layout.id}`, layout.w, layout.h, (ctx) => {
+    ctx.clearRect(0, 0, layout.w, layout.h);
+    paintBenchForeground(ctx, c, layout);
+  }, { paper: false, grain: false });
+  const wrap = el("div", { class: "bench-fore", "aria-hidden": "true" });
+  wrap.append(canvasToElement(cloneCanvas(baked), "bench-fore-canvas"));
+  return wrap;
+}
+
 export function renderSketch(w, h) {
   const c = palette();
-  const baked = bake(`sketch-v3-${w}x${h}`, w, h, (ctx) => {
+  const baked = bake(`sketch-v4-behind-${w}x${h}`, w, h, (ctx) => {
     ctx.fillStyle = c.paper;
     ctx.fillRect(0, 0, w, h);
-    const groundY = h * 0.7;
+    const groundY = h * 0.72;
+    const hipY = h * 0.55;
     paintSky(ctx, w, h, groundY, c, 3);
     paintGroundBand(ctx, w, groundY, h, c, 4);
+    const mini = { w, h, groundY, hipY, bench: { x1: w * 0.15, x2: w * 0.85 } };
+    paintRoadBeyond(ctx, c, mini);
+    paintBenchForeground(ctx, c, mini);
     multiplyPaper(ctx, w, h, 0.3);
-  });
+  }, { paper: false, grain: false });
   return canvasToElement(cloneCanvas(baked), "preview-wash");
 }

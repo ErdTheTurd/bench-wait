@@ -3,14 +3,14 @@ import { pickupArt } from "./pickup.js";
 import { renderCharacter } from "./character.js";
 import { ACTIVITY, REGULARS, makeWaiter } from "./people.js";
 import { layoutFor, actorBox } from "./layout.js";
-import { renderPark } from "./park.js";
+import { renderPark, renderBenchForeground } from "./park.js";
 import { openGame } from "./games.js";
 import { paperTap } from "./audio.js";
 
 const OPENING = [
   { preset: 0, idle: "read", minutes: 12, want: ["sit-l", "sit-r"] },
   { preset: 1, idle: "doze", minutes: 5, want: ["sit-r", "sit-l"] },
-  { preset: 2, idle: "watch", minutes: 8, want: ["stand-l", "stand-r"] },
+  { preset: 2, idle: "breathe", minutes: 8, want: ["stand-l", "stand-r"] },
 ];
 
 export function mountBench(host, state, hooks) {
@@ -88,6 +88,8 @@ export function mountBench(host, state, hooks) {
     if (park) park.remove();
     stage.querySelectorAll(".pickup").forEach((node) => node.remove());
     stage.insertBefore(renderPark(layout), actors);
+    stage.querySelectorAll(".bench-fore").forEach((n) => n.remove());
+    stage.append(renderBenchForeground(layout));
     fit();
     renderActors();
   }
@@ -108,7 +110,7 @@ export function mountBench(host, state, hooks) {
     pop.append(renderCharacter(state.character, "sit", "breathe"), el("span", { class: "breath", "aria-hidden": "true" }));
     const tag = el("button", { type: "button", class: "tag", "aria-expanded": "false" });
     tag.style.setProperty("--tilt", "1.5deg");
-    tag.style.setProperty("--lift", "10px");
+    tag.style.setProperty("--lift", "18px");
     const time = el("span", { text: formatClock(state.sessionMs) });
     tag.append(el("span", { text: state.character.name || "you" }), document.createTextNode(" · "), time);
     const card = el("div", { class: "card" },
@@ -131,7 +133,10 @@ export function mountBench(host, state, hooks) {
     const actor = el("div", { class: "actor", "data-id": waiter.id });
     applyBox(actor, box, waiter.z);
     const pop = el("div", { class: "actor-pop" });
-    if (waiter.arriving) pop.classList.add("arrive");
+    if (waiter.arriving) {
+      pop.classList.add("arrive");
+      pop.style.setProperty("--enter", waiter.x < layout.playerX ? "-52px" : "52px");
+    }
     if (waiter.leaving) pop.classList.add("leaving");
     pop.append(renderCharacter(waiter.character, waiter.pose, waiter.idle));
     if (waiter.pose === "sit") pop.append(el("span", { class: "breath", "aria-hidden": "true" }));
@@ -366,7 +371,11 @@ function seedWaiters(layout, playerName) {
       usedNames: taken,
       prefer: preset,
     });
-    waiter.idle = slot.pose === "stand" && (item.idle === "doze" || item.idle === "swing") ? "watch" : item.idle;
+    if (slot.pose === "sit" && item.idle === "breathe" && waiter.character.seed % 2 === 0) {
+      waiter.idle = "watch";
+    } else {
+      waiter.idle = slot.pose === "stand" && (item.idle === "doze" || item.idle === "swing") ? "breathe" : item.idle;
+    }
     waiter.slot = slot.id;
     waiter.x = slot.x;
     waiter.z = slot.z;

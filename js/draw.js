@@ -134,68 +134,163 @@ export function paintTree(ctx, colors, x, ground, sc, seed) {
   ctx.globalAlpha = 1;
 }
 
-export function paintBench(ctx, colors, layout) {
-  const { bench, hipY, groundY } = layout;
-  const x1 = bench.x1;
-  const x2 = bench.x2;
-  const seatY = hipY - 4;
-  const leg = (x, lean, s) => {
-    const d = (c) => {
-      c.beginPath();
-      c.moveTo(x, seatY + 6);
-      c.lineTo(x + lean, groundY + 6);
-      c.lineTo(x + lean + 14, groundY + 8);
-      c.lineTo(x + 16, seatY + 8);
-      c.closePath();
-    };
-    paintWash(ctx, d, colors.ink, s, { layers: 10, alpha: 0.1 });
+/** Road and stop beyond the bench (background). */
+export function paintRoadBeyond(ctx, colors, layout) {
+  const { w, h, hipY, bench, groundY } = layout;
+  const farY = hipY - 155;
+  const nearY = groundY - 72;
+  const road = (c) => {
+    c.beginPath();
+    c.moveTo(w * 0.18, nearY);
+    c.lineTo(w * 0.82, nearY);
+    c.quadraticCurveTo(w * 0.7, farY + 30, w * 0.58, farY);
+    c.lineTo(w * 0.42, farY);
+    c.quadraticCurveTo(w * 0.3, farY + 30, w * 0.18, nearY);
+    c.closePath();
   };
-  leg(x1 + 28, -10, 501);
-  leg(x2 - 48, 8, 502);
-  for (let i = 0; i < 3; i += 1) {
-    const y = seatY + i * 8;
-    const col = i === 1 ? colors.ochre : colors.bark;
+  paintWash(ctx, road, shade(colors.ochre, 18), 480, { layers: 9, alpha: 0.075, roughness: 3.5, bloom: false });
+  ctx.save();
+  ctx.strokeStyle = mix(colors.paper, colors.ink, 0.4);
+  ctx.globalAlpha = 0.28;
+  ctx.setLineDash([12, 16]);
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(w * 0.5, farY + 12);
+  ctx.lineTo(w * 0.5, nearY - 6);
+  ctx.stroke();
+  ctx.restore();
+
+  const sx = w * 0.5 + 120;
+  const signY = hipY - 165;
+  paintWash(
+    ctx,
+    (c) => {
+      c.beginPath();
+      c.moveTo(sx, signY + 48);
+      c.lineTo(sx + 6, signY + 44);
+      c.lineTo(sx + 4, groundY - 80);
+      c.lineTo(sx - 4, groundY - 82);
+      c.closePath();
+    },
+    colors.barkDeep,
+    481,
+    { layers: 8, alpha: 0.1 },
+  );
+  paintWash(
+    ctx,
+    (c) => {
+      c.beginPath();
+      c.moveTo(sx - 28, signY);
+      c.lineTo(sx + 34, signY - 8);
+      c.lineTo(sx + 30, signY + 38);
+      c.lineTo(sx - 32, signY + 44);
+      c.closePath();
+    },
+    colors.rust,
+    482,
+    { layers: 9, alpha: 0.1 },
+  );
+
+  const tx = w * 0.5 - 130;
+  const boardY = hipY - 150;
+  paintWash(
+    ctx,
+    (c) => {
+      c.beginPath();
+      c.moveTo(tx - 40, boardY);
+      c.lineTo(tx + 44, boardY - 6);
+      c.lineTo(tx + 48, boardY + 44);
+      c.lineTo(tx - 36, boardY + 48);
+      c.closePath();
+    },
+    colors.paper2,
+    483,
+    { layers: 8, alpha: 0.11 },
+  );
+  paintWash(
+    ctx,
+    (c) => {
+      c.beginPath();
+      c.moveTo(tx - 6, boardY + 44);
+      c.lineTo(tx + 2, boardY + 40);
+      c.lineTo(tx, groundY - 78);
+      c.lineTo(tx - 8, groundY - 76);
+      c.closePath();
+    },
+    colors.barkDeep,
+    484,
+    { layers: 7, alpha: 0.09 },
+  );
+  ctx.font = '700 30px "Caveat", cursive';
+  ctx.fillStyle = colors.ink;
+  ctx.textAlign = "center";
+  ctx.globalAlpha = 0.85;
+  ctx.fillText("4", tx + 4, boardY + 30);
+  ctx.font = '700 26px "Caveat", cursive';
+  ctx.fillText("local", sx + 2, signY + 26);
+  ctx.globalAlpha = 1;
+
+  paintWash(
+    ctx,
+    (c) => {
+      c.beginPath();
+      c.ellipse(bench.x1 + (bench.x2 - bench.x1) * 0.5, hipY - 58, 140, 22, 0, 0, Math.PI * 2);
+    },
+    mix(colors.ink, colors.bark, 0.4),
+    485,
+    { layers: 6, alpha: 0.05, bloom: false },
+  );
+}
+
+/** Bench backrest nearest the viewer (foreground). */
+export function paintBenchForeground(ctx, colors, layout) {
+  const { bench, hipY, w } = layout;
+  const x1 = bench.x1 - 24;
+  const x2 = bench.x2 + 24;
+  const railTop = hipY + 4;
+  for (let i = 0; i < 5; i += 1) {
+    const y = railTop + i * 18;
     const draw = (c) => {
       c.beginPath();
-      c.moveTo(x1 + 6, y);
-      c.quadraticCurveTo((x1 + x2) / 2, y - 3, x2 - 4, y + 1);
-      c.lineTo(x2 - 6, y + 9);
-      c.quadraticCurveTo((x1 + x2) / 2, y + 6, x1 + 8, y + 8);
+      c.moveTo(x1, y);
+      c.quadraticCurveTo((x1 + x2) / 2, y - 5, x2, y + 2);
+      c.lineTo(x2, y + 16);
+      c.quadraticCurveTo((x1 + x2) / 2, y + 10, x1, y + 14);
       c.closePath();
     };
-    paintWash(ctx, draw, col, 510 + i, { layers: 11, alpha: 0.095, roughness: 4.5 });
+    paintWash(ctx, draw, i % 2 ? colors.bark : colors.ochreDeep, 520 + i, {
+      layers: 12,
+      alpha: 0.11,
+      roughness: 4,
+      bloom: false,
+    });
     ctx.strokeStyle = colors.barkDeep;
-    ctx.globalAlpha = 0.28;
-    ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.25;
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.moveTo(x1 + 24, y + 4);
-    ctx.quadraticCurveTo((x1 + x2) / 2, y + 2, x2 - 28, y + 5);
+    ctx.moveTo(x1 + 20, y + 8);
+    ctx.quadraticCurveTo((x1 + x2) / 2, y + 5, x2 - 24, y + 9);
     ctx.stroke();
     ctx.globalAlpha = 1;
   }
-  for (let i = 0; i < 2; i += 1) {
-    const y = seatY - 62 + i * 18;
-    const draw = (c) => {
+  paintWash(
+    ctx,
+    (c) => {
       c.beginPath();
-      c.moveTo(x1 + 16, y);
-      c.quadraticCurveTo((x1 + x2) / 2, y - 4, x2 - 16, y + 2);
-      c.lineTo(x2 - 18, y + 15);
-      c.quadraticCurveTo((x1 + x2) / 2, y + 11, x1 + 18, y + 13);
+      c.moveTo(x1 + 8, railTop + 88);
+      c.quadraticCurveTo((x1 + x2) / 2, railTop + 82, x2 - 8, railTop + 86);
+      c.lineTo(x2, railTop + 98);
+      c.quadraticCurveTo((x1 + x2) / 2, railTop + 94, x1, railTop + 100);
       c.closePath();
-    };
-    paintWash(ctx, draw, i ? colors.ochreDeep : colors.bark, 520 + i, { layers: 10, alpha: 0.09 });
-  }
-  for (const [x, s] of [[x1 + 18, 530], [x2 - 32, 531]]) {
-    const draw = (c) => {
-      c.beginPath();
-      c.moveTo(x, seatY - 66);
-      c.lineTo(x + 12, seatY - 64);
-      c.lineTo(x + 8, seatY + 10);
-      c.lineTo(x - 4, seatY + 8);
-      c.closePath();
-    };
-    paintWash(ctx, draw, colors.ink, s, { layers: 9, alpha: 0.1 });
-  }
+    },
+    colors.ink,
+    528,
+    { layers: 9, alpha: 0.09 },
+  );
+}
+
+export function paintBench(ctx, colors, layout) {
+  paintBenchForeground(ctx, colors, layout);
 }
 
 export function paintGroundBand(ctx, w, groundY, h, colors, seed) {

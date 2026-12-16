@@ -373,9 +373,25 @@ fieldset.sub legend { font-size: 1.35rem; color: var(--ink-soft); }
 
 .stage { position: relative; }
 
-.park, .actors { position: absolute; inset: 0; width: 100%; height: 100%; }
+.park, .actors, .bench-fore {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
 
-.actors { pointer-events: none; }
+.park-canvas, .bench-fore-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.actors { pointer-events: none; z-index: 8; }
+
+.bench-fore {
+  pointer-events: none;
+  z-index: 5;
+}
 
 .actor {
   position: absolute;
@@ -791,12 +807,12 @@ fieldset.sub legend { font-size: 1.35rem; color: var(--ink-soft); }
 }
 
 @keyframes arrive {
-  from { opacity: 0; transform: translateY(12px); }
+  from { opacity: 0; transform: translateX(var(--enter, -40px)); }
   to { opacity: 1; transform: none; }
 }
 
 @keyframes walkoff {
-  to { opacity: 0; transform: translate(28px, -18px); }
+  to { opacity: 0; transform: translateY(-36px) scale(0.94); }
 }
 
 @keyframes pull-left {
