@@ -26,7 +26,7 @@ function measureSit(k) {
     headY: 42,
     headR,
     shoulderY,
-    shoulderHalf: 34 * k,
+    shoulderHalf: 50 * k,
     seatY,
     torsoBot: seatY + 42,
     hipY: seatY + 8,
