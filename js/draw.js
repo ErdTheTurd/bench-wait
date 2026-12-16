@@ -90,28 +90,56 @@ export function makePainter(fills, lines, ink) {
     fills,
     lines,
     ink,
-    shape(d, fill, sw = 2.4, stroke = ink) {
+    shape(d, fill, sw = 1.25, stroke = ink) {
       svgEl("path", {
         d,
-        fill,
-        stroke: shade(fill, -32),
-        "stroke-width": 5,
-        "stroke-linejoin": "round",
-        "stroke-linecap": "round",
-        "stroke-opacity": 0.32,
+        fill: shade(fill, -26),
+        opacity: 0.33,
+        transform: "translate(1.8 2.4)",
+        stroke: "none",
       }, fills);
       svgEl("path", {
         d,
-        fill: "none",
-        stroke,
-        "stroke-width": sw,
-        "stroke-linejoin": "round",
-        "stroke-linecap": "round",
+        fill,
         opacity: 0.9,
-      }, lines);
+        stroke: "none",
+      }, fills);
+      if (sw > 0) {
+        svgEl("path", {
+          d,
+          fill: "none",
+          stroke,
+          "stroke-width": sw,
+          "stroke-linejoin": "round",
+          "stroke-linecap": "round",
+          opacity: 0.62,
+        }, lines);
+      }
     },
     wash(d, fill, opacity = 0.22) {
       svgEl("path", { d, fill, opacity, stroke: "none" }, fills);
+    },
+    paint(d, fill) {
+      svgEl("path", {
+        d,
+        fill: shade(fill, -34),
+        opacity: 0.42,
+        transform: "translate(2.4 3.1)",
+        stroke: "none",
+      }, fills);
+      svgEl("path", {
+        d,
+        fill,
+        opacity: 0.86,
+        stroke: "none",
+      }, fills);
+      svgEl("path", {
+        d,
+        fill: shade(fill, 36),
+        opacity: 0.22,
+        transform: "translate(-2.2 -2.6)",
+        stroke: "none",
+      }, fills);
     },
     ink(d, sw = 2, opacity = 0.88, color = ink) {
       svgEl("path", {
@@ -139,6 +167,13 @@ export function makePainter(fills, lines, ink) {
       }, lines);
     },
   };
+}
+
+/** Body parts stay paint. Ink is added once, around the silhouette. */
+export function figurePainter(fills, lines, ink) {
+  const p = makePainter(fills, lines, ink);
+  p.shape = (d, fill) => p.paint(d, fill);
+  return p;
 }
 
 export function addMotion(g, attrs) {

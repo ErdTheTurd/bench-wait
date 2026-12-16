@@ -45,7 +45,7 @@ function aiChoose(board, rng) {
 
 function sheet(title, lede, onBack) {
   const root = el("div", { class: "sheet", role: "dialog", "aria-modal": "true", "aria-label": title });
-  const back = el("button", { class: "texty back", type: "button", text: "back to the bench" });
+  const back = el("button", { class: "texty back", type: "button", text: "back" });
   back.addEventListener("click", onBack);
   const heading = el("h2", { text: title });
   const copy = el("p", { class: "lede", text: lede });
@@ -68,8 +68,8 @@ export function mountPigeons(host, onBack) {
   let timer = 0;
   let frame = 0;
   const { root, body, back } = sheet(
-    "Count the pigeons",
-    "Watch the yard. When the paper drops, say how many were there.",
+    "Pigeons",
+    "Watch. Then say how many.",
     () => { stopped = true; window.cancelAnimationFrame(frame); window.clearTimeout(timer); onBack(); },
   );
   host.append(root);
@@ -105,7 +105,7 @@ export function mountPigeons(host, onBack) {
     const cover = el("div", { class: "cover", "aria-hidden": "true" });
     yard.append(cover);
     const bar = el("div", { class: "timebar", "aria-hidden": "true" });
-    const early = el("button", { type: "button", class: "texty", text: "cover them" });
+    const early = el("button", { type: "button", class: "texty", text: "enough" });
     const status = el("p", { class: "round-label", text: `round ${round} of 3` });
     body.append(status, yard, bar, early);
 
@@ -147,7 +147,7 @@ export function mountPigeons(host, onBack) {
     const num = el("div", { class: "stepper-num", text: "0" });
     const minus = el("button", { type: "button", text: "−", "aria-label": "fewer" });
     const plus = el("button", { type: "button", text: "+", "aria-label": "more" });
-    const ok = el("button", { type: "button", class: "solid", text: "that is my count" });
+    const ok = el("button", { type: "button", class: "solid", text: "this many" });
     minus.addEventListener("click", () => {
       guess = Math.max(0, guess - 1);
       num.textContent = String(guess);
@@ -158,23 +158,23 @@ export function mountPigeons(host, onBack) {
     });
     ok.addEventListener("click", () => showResult(actual, guess));
     row.append(minus, num, plus);
-    body.append(el("p", { class: "ask", text: "How many pigeons were in the yard?" }), row, ok);
+    body.append(el("p", { class: "ask", text: "How many?" }), row, ok);
     minus.focus();
   };
 
   const showResult = (actual, guess) => {
     const diff = Math.abs(guess - actual);
-    let line = "The count slipped. It happens when you are waiting.";
-    if (diff === 0) line = "Exactly. You have a patient eye.";
-    else if (diff === 1) line = "Off by one. The last one was behind the post.";
-    else if (diff === 2) line = "Close enough for a long afternoon.";
+    let line = "The count slipped.";
+    if (diff === 0) line = "Exact.";
+    else if (diff === 1) line = "Off by one.";
+    else if (diff === 2) line = "Close enough.";
     body.replaceChildren();
     body.append(
       el("p", { class: "result", text: line }),
       el("p", { class: "quiet", text: `You said ${guess}. There were ${actual}.` }),
     );
     if (round < 3) {
-      const next = el("button", { type: "button", class: "solid", text: "another look" });
+      const next = el("button", { type: "button", class: "solid", text: "again" });
       next.addEventListener("click", () => {
         round += 1;
         playRound();
@@ -182,7 +182,7 @@ export function mountPigeons(host, onBack) {
       body.append(next);
       next.focus();
     } else {
-      body.append(el("p", { class: "quiet", text: "Three looks is enough. The pigeons can have the yard back." }));
+      body.append(el("p", { class: "quiet", text: "Enough looking. The yard can have them." }));
     }
   };
 
@@ -202,8 +202,8 @@ export function mountLeaves(host, onBack) {
   const colors = palette();
   const paletteLeaves = [colors.ochre, colors.terra, colors.leaf, colors.ochreDeep, colors.sage];
   const { root, body, back } = sheet(
-    "Catch the leaves",
-    "The tree is shedding. Touch a leaf before it reaches the ground.",
+    "Leaves",
+    "Catch what falls.",
     () => { stopped = true; window.cancelAnimationFrame(frame); onBack(); },
   );
   host.append(root);
@@ -240,11 +240,11 @@ export function mountLeaves(host, onBack) {
       if (ended) return;
       ended = true;
       window.cancelAnimationFrame(frame);
-      let line = "You let them fall. That is a way of catching, too.";
-      if (score >= 10) line = `${score} leaves. Your lap is a second autumn.`;
-      else if (score >= 5) line = `${score} leaves in your hands. A small, decent harvest.`;
-      else if (score > 0) line = `${score} leaves. The tree kept most of them.`;
-      const again = el("button", { type: "button", class: "solid", text: "let more fall" });
+      let line = "None caught. They can fall.";
+      if (score >= 10) line = `${score} leaves. The tree kept giving.`;
+      else if (score >= 5) line = `${score} leaves in hand.`;
+      else if (score > 0) line = `${score} leaves. Most stayed up.`;
+      const again = el("button", { type: "button", class: "solid", text: "again" });
       again.addEventListener("click", start);
       body.append(el("p", { class: "result", text: line }), again);
       again.focus();
@@ -383,15 +383,15 @@ function ruledPaper() {
 
 export function mountNotebook(host, onBack) {
   const { root, body, back } = sheet(
-    "The notebook",
-    "Someone left a game in the margin. You scratch in ink. The other mark is a dull pencil.",
+    "Notebook",
+    "Ink is yours. Pencil was already here.",
     onBack,
   );
   host.append(root);
   const page = el("div", { class: "page" });
   const board = el("div", { class: "board" });
   const note = el("p", { class: "quiet note-status", text: "Your turn." });
-  const again = el("button", { type: "button", class: "texty", text: "scratch a new game" });
+  const again = el("button", { type: "button", class: "texty", text: "new game" });
   page.append(ruledPaper(), board);
   board.append(scratchGrid());
   body.append(page, note, again);
@@ -440,9 +440,9 @@ export function mountNotebook(host, onBack) {
         "stroke-linecap": "round",
       }, overlay);
     }
-    if (result.player === "x") note.textContent = "Your mark holds. The stranger would have nodded.";
-    else if (result.player === "o") note.textContent = "The other hand got there first. The page doesn't mind.";
-    else note.textContent = "A draw. You both stay a little longer.";
+    if (result.player === "x") note.textContent = "Your mark holds.";
+    else if (result.player === "o") note.textContent = "Pencil got there.";
+    else note.textContent = "A draw.";
     paint();
   }
 
@@ -453,7 +453,7 @@ export function mountNotebook(host, onBack) {
       return;
     }
     locked = true;
-    note.textContent = "The other hand is thinking.";
+    note.textContent = "Pencil.";
     window.setTimeout(() => {
       if (over) return;
       const move = aiChoose(boardState, rng);

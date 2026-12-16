@@ -5,6 +5,7 @@ import { ACTIVITY, REGULARS, makeWaiter } from "./people.js";
 import { layoutFor, actorBox } from "./layout.js";
 import { renderPark } from "./park.js";
 import { openGame } from "./games.js";
+import { paperTap } from "./audio.js";
 
 const OPENING = [
   { preset: 0, idle: "read", minutes: 12, want: ["sit-l", "sit-r"] },
@@ -31,22 +32,23 @@ export function mountBench(host, state, hooks) {
   const clock = el("p", { class: "clock", text: formatClock(state.sessionMs) });
   const total = el("p", { class: "quiet", text: `altogether ${formatTotal(state.totalMs)}` });
   const crowd = el("p", { class: "quiet", text: "" });
-  const slip = el("div", { class: "slip slip-you" }, who, clock, total, crowd);
+  const slip = el("div", { class: "slip slip-you" }, holes(), who, clock, total, crowd);
 
   const soundBtn = el("button", {
     type: "button",
     class: "texty",
-    text: state.sound ? "sound on" : "sound off",
+    text: state.sound ? "hush on" : "hush",
     "aria-pressed": state.sound ? "true" : "false",
   });
-  const redraw = el("button", { type: "button", class: "texty", text: "redraw yourself" });
+  const redraw = el("button", { type: "button", class: "texty", text: "stand up" });
   const tools = el("div", { class: "slip-tools" }, soundBtn, redraw);
 
   const games = el("div", { class: "pastimes" },
-    el("span", { class: "pass", text: "pass the time" }),
+    el("span", { class: "pin", "aria-hidden": "true" }),
+    el("span", { class: "pass", text: "while you wait" }),
   );
   const gameButtons = {};
-  for (const [id, label] of [["pigeons", "count the pigeons"], ["leaves", "catch the leaves"], ["notebook", "the notebook"]]) {
+  for (const [id, label] of [["pigeons", "pigeons"], ["leaves", "leaves"], ["notebook", "notebook"]]) {
     const button = el("button", { type: "button", text: label });
     button.addEventListener("click", () => startGame(id, button));
     gameButtons[id] = button;
@@ -59,7 +61,7 @@ export function mountBench(host, state, hooks) {
 
   soundBtn.addEventListener("click", async () => {
     const on = await hooks.toggleSound();
-    soundBtn.textContent = on ? "sound on" : "sound off";
+    soundBtn.textContent = on ? "hush on" : "hush";
     soundBtn.setAttribute("aria-pressed", on ? "true" : "false");
   });
   redraw.addEventListener("click", () => {
@@ -103,7 +105,7 @@ export function mountBench(host, state, hooks) {
     const actor = el("div", { class: "actor you", "data-id": "you" });
     applyBox(actor, box, 6);
     const pop = el("div", { class: "actor-pop" });
-    pop.append(renderCharacter(state.character, "sit", "breathe"));
+    pop.append(renderCharacter(state.character, "sit", "breathe"), el("span", { class: "breath", "aria-hidden": "true" }));
     const tag = el("button", { type: "button", class: "tag", "aria-expanded": "false" });
     tag.style.setProperty("--tilt", "1.5deg");
     tag.style.setProperty("--lift", "10px");
@@ -112,7 +114,7 @@ export function mountBench(host, state, hooks) {
     const card = el("div", { class: "card" },
       el("p", { class: "card-name", text: state.character.name || "you" }),
       el("p", { class: "card-time", text: `this sit ${formatClock(state.sessionMs)}` }),
-      el("p", { class: "quiet", text: "on the bench" }),
+      el("p", { class: "quiet", text: "sitting" }),
     );
     tag.addEventListener("click", (event) => {
       event.stopPropagation();
@@ -132,6 +134,7 @@ export function mountBench(host, state, hooks) {
     if (waiter.arriving) pop.classList.add("arrive");
     if (waiter.leaving) pop.classList.add("leaving");
     pop.append(renderCharacter(waiter.character, waiter.pose, waiter.idle));
+    if (waiter.pose === "sit") pop.append(el("span", { class: "breath", "aria-hidden": "true" }));
     const tag = el("button", { type: "button", class: "tag", "aria-expanded": "false" });
     const tilt = ((waiter.character.seed % 7) - 3);
     const lift = waiter.slot === "sit-r" ? 18 : waiter.slot === "stand-r" ? 8 : 0;
@@ -180,8 +183,8 @@ export function mountBench(host, state, hooks) {
 
   function updateCrowd() {
     const n = waiters.filter((w) => !w.leaving).length;
-    if (n === 0) crowd.textContent = "you have the bench to yourself";
-    else if (n === 1) crowd.textContent = "someone else is waiting";
+    if (n === 0) crowd.textContent = "the bench is yours";
+    else if (n === 1) crowd.textContent = "one other is waiting";
     else crowd.textContent = `${n} others are waiting`;
   }
 
@@ -283,6 +286,15 @@ export function mountBench(host, state, hooks) {
   }
 
   function onPointer(event) {
+    if (!event.target.closest("button, .tag, .card, .slip, .pastimes")) {
+      const rect = stage.getBoundingClientRect();
+      const leaf = el("div", { class: "tap-leaf", "aria-hidden": "true" });
+      leaf.style.left = `${event.clientX - rect.left - 8}px`;
+      leaf.style.top = `${event.clientY - rect.top - 8}px`;
+      stage.append(leaf);
+      window.setTimeout(() => leaf.remove(), 2400);
+      paperTap();
+    }
     if (event.target.closest(".actor")) return;
     for (const actor of actors.querySelectorAll(".actor.open")) {
       actor.classList.remove("open");
@@ -293,6 +305,13 @@ export function mountBench(host, state, hooks) {
   }
 
   renderStage();
+  const rainTimer = window.setInterval(() => {
+    const drop = el("div", { class: "drop", "aria-hidden": "true" });
+    drop.style.left = `${6 + Math.random() * 88}%`;
+    drop.style.top = "8%";
+    stage.append(drop);
+    window.setTimeout(() => drop.remove(), 3400);
+  }, 2400);
   hooks.setTick(tick);
   document.addEventListener("keydown", onKey);
   window.addEventListener("resize", onResize);
@@ -305,7 +324,23 @@ export function mountBench(host, state, hooks) {
     window.removeEventListener("resize", onResize);
     document.removeEventListener("pointerdown", onPointer);
     window.clearTimeout(resizeTimer);
+    window.clearInterval(rainTimer);
   };
+}
+
+function holes() {
+  const svg = svgEl("svg", { class: "holes", viewBox: "0 0 12 90", "aria-hidden": "true" });
+  for (let y = 6; y < 88; y += 12) {
+    svgEl("circle", {
+      cx: 6 + (y % 5) * 0.15,
+      cy: y,
+      r: 1.5,
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": 0.7,
+    }, svg);
+  }
+  return svg;
 }
 
 function seedWaiters(layout, playerName) {

@@ -1,6 +1,6 @@
 import { svgEl, mulberry32, prefersReducedMotion } from "./util.js";
 import { palette, shade } from "./palette.js";
-import { blob, capsule, bentLimb, wireOval, makePainter, addMotion } from "./draw.js";
+import { blob, capsule, bentLimb, wireOval, figurePainter, addMotion } from "./draw.js";
 
 /**
  * Seated and standing people built from layered washes and ink.
@@ -182,9 +182,10 @@ function neckPath(m) {
 }
 
 function hand(p, x, y, r, seed, skin, skinLine, flip) {
-  p.shape(blob(x, y, r, r * 0.84, seed, 6), skin, 2, skinLine);
-  const tx = x + (flip ? -r * 0.72 : r * 0.62);
-  p.shape(blob(tx, y - r * 0.15, r * 0.36, r * 0.3, seed + 4, 5), skin, 1.6, skinLine);
+  p.paint(blob(x, y, r * 1.15, r * 0.9, seed, 5), skin);
+  const tx = x + (flip ? -r * 0.55 : r * 0.5);
+  p.paint(blob(tx, y - r * 0.2, r * 0.42, r * 0.32, seed + 4, 5), skin);
+  p.ink(`M ${x - r * 0.2} ${y + r * 0.15} q ${r * 0.35} ${-1.5} ${r * 0.55} ${0.6}`, 1.05, 0.4, skinLine);
 }
 
 function drawArm(p, joints, radius, colors, sleeve, seed, flip) {
@@ -292,31 +293,32 @@ function hairFront(p, style, rx, ry, color, line) {
       Q ${rx * 0.35} ${-ry * 0.48} ${rx * 0.98} ${-6}
       Q ${rx * 0.7} ${2} ${rx * 0.25} ${-2}
       Q ${-rx * 0.1} ${8} ${-rx * 0.62} ${1}
-      Q ${-rx * 1.02} ${-2} ${-rx * 0.95} ${-8} Z`, color, 1.8, line);
+      Q ${-rx * 1.02} ${-2} ${-rx * 0.95} ${-8} Z`, color, 0);
   } else if (style === "side") {
     p.shape(`M ${-rx * 0.2} ${-ry * 0.7}
       Q ${rx * 0.45} ${-ry * 0.85} ${rx * 0.9} ${-ry * 0.2}
       Q ${rx * 1.05} ${ry * 0.15} ${rx * 0.4} ${ry * 0.05}
       Q ${rx * 0.15} ${-ry * 0.15} ${-rx * 0.15} ${-ry * 0.35}
-      Q ${-rx * 0.35} ${-ry * 0.6} ${-rx * 0.2} ${-ry * 0.7} Z`, color, 1.7, line);
+      Q ${-rx * 0.35} ${-ry * 0.6} ${-rx * 0.2} ${-ry * 0.7} Z`, color, 0);
   } else if (style === "bun") {
-    p.shape(blob(0, -ry * 0.22, rx * 0.98, ry * 0.42, 21, 7), color, 1.7, line);
+    p.shape(blob(0, -ry * 0.22, rx * 0.98, ry * 0.42, 21, 7), color, 0);
   } else if (style === "waves") {
     p.shape(`M ${-rx - 4} ${-6}
       C ${-rx - 10} ${ry * 0.9}, ${-rx * 0.2} ${ry * 1.7}, ${-rx * 0.15} ${ry * 2.05}
       C ${-rx * 0.55} ${ry * 1.2}, ${-rx * 0.7} ${ry * 0.2}, ${-rx * 0.4} ${-4}
-      Q ${-rx * 0.9} ${-ry * 0.4} ${-rx - 4} ${-6} Z`, color, 1.7, line);
+      Q ${-rx * 0.9} ${-ry * 0.4} ${-rx - 4} ${-6} Z`, color, 0);
     p.shape(`M ${rx + 2} ${-10}
       C ${rx + 12} ${ry * 0.7}, ${rx * 0.35} ${ry * 1.85}, ${rx * 0.2} ${ry * 2.15}
       C ${rx * 0.7} ${ry * 1.35}, ${rx * 0.55} ${ry * 0.25}, ${rx * 0.35} ${-2}
-      Q ${rx * 0.8} ${-ry * 0.45} ${rx + 2} ${-10} Z`, color, 1.7, line);
+      Q ${rx * 0.8} ${-ry * 0.45} ${rx + 2} ${-10} Z`, color, 0);
     p.ink(`M ${-rx * 0.1} ${-ry * 0.85} Q ${rx * 0.15} ${-ry * 0.2} ${rx * 0.05} ${ry * 0.2}`, 1.3, 0.35, line);
   }
   if (style === "curls") {
-    p.shape(blob(0, -ry * 0.48, rx * 0.9, ry * 0.42, 33, 7), color, 1.6, line);
+    p.shape(blob(0, -ry * 0.48, rx * 0.9, ry * 0.42, 33, 7), color, 0);
     [[-rx * 0.78, -ry * 0.72], [rx * 0.74, -ry * 0.7], [0, -ry * 0.98], [-rx * 0.98, -ry * 0.22], [rx * 0.96, -ry * 0.16]].forEach((spot, i) => {
-      p.shape(blob(spot[0], spot[1], rx * 0.3, rx * 0.27, 34 + i, 6), color, 1.5, line);
+      p.shape(blob(spot[0], spot[1], rx * 0.3, rx * 0.27, 34 + i, 6), color, 0);
     });
+    p.ink(`M ${-rx * 0.5} ${-ry * 0.7} Q 0 ${-ry * 1.05} ${rx * 0.55} ${-ry * 0.62}`, 1.2, 0.4, line);
   }
   if (style === "bob" || style === "waves" || style === "crop") {
     p.ink(`M ${-rx * 0.6} ${-ry * 0.35} Q ${-rx * 0.1} ${-ry * 0.05} ${rx * 0.15} ${-ry * 0.4}`, 1.3, 0.28, line);
@@ -334,7 +336,6 @@ function earPath(x, y, flip) {
 function drawFace(p, cfg, m, colors) {
   const { eyes, brows, nose, mouth, freckles, cheeks } = cfg;
   const skinLine = colors.skinLine;
-  const paper = colors.paper;
   const ink = colors.ink;
   const pairs = [[-16, -3], [14, -5]];
   if (cheeks) {
@@ -345,18 +346,18 @@ function drawFace(p, cfg, m, colors) {
     pairs.forEach((pt, i) => {
       const [x, y] = pt;
       if (eyes === "sleepy") {
-        p.ink(`M ${x - 12} ${y + 2} Q ${x} ${y - 7} ${x + 13} ${y + 1}`, 2.5, 0.95);
-        p.ink(`M ${x - 8} ${y + 3} Q ${x + 1} ${y + 7} ${x + 10} ${y + 2}`, 1.6, 0.7);
-        p.dot(x + (i ? -1 : 1), y + 1.5, 2.2, ink);
+        p.ink(`M ${x - 11} ${y + 1} Q ${x - 1} ${y - 6} ${x + 12} ${y + 2}`, 2.2, 0.9);
+        p.dot(x + (i ? -1 : 1), y + 1.2, 1.7, ink);
       } else if (eyes === "almond") {
-        p.shape(`M ${x - 13} ${y + 1} Q ${x} ${y - 9} ${x + 13} ${y} Q ${x + 1} ${y + 7} ${x - 13} ${y + 1} Z`, paper, 1.8, skinLine);
-        p.dot(x + (i ? -1.5 : 1), y + 0.5, 2.5, ink);
+        p.ink(`M ${x - 11} ${y + 1} Q ${x} ${y - 7} ${x + 12} ${y}`, 2.1, 0.9);
+        p.ink(`M ${x - 9} ${y + 2} Q ${x + 1} ${y + 6} ${x + 11} ${y + 1}`, 1.3, 0.55);
+        p.dot(x + (i ? -1 : 1.2), y + 0.6, 2.1, ink);
       } else if (eyes === "wide") {
-        p.shape(wireOval(x, y, 9.5, 8.2, cfg.seed + i + 3), paper, 1.9, skinLine);
-        p.dot(x, y + 1, 3.2, ink);
+        p.ink(`M ${x - 8} ${y} Q ${x} ${y - 9} ${x + 9} ${y + 1} Q ${x} ${y + 8} ${x - 8} ${y}`, 1.8, 0.85);
+        p.dot(x + (i ? 0.4 : -0.6), y + 0.8, 2.6, ink);
       } else {
-        p.shape(wireOval(x, y, 8.2, 7.4, cfg.seed + i + 5), paper, 1.9, skinLine);
-        p.dot(x + (i ? 1 : -1), y + 0.4, 2.7, ink);
+        p.ink(`M ${x - 7} ${y} Q ${x - 1} ${y - 7} ${x + 7} ${y + 0.5} Q ${x} ${y + 6.5} ${x - 7} ${y}`, 1.7, 0.85);
+        p.dot(x + (i ? 1 : -1), y + 0.5, 2.2, ink);
       }
     });
   } else {
@@ -511,8 +512,9 @@ function drawLegs(p, m, cfg, colors) {
 }
 
 function drawHead(fills, lines, cfg, m, colors, idle) {
-  const outerF = svgEl("g", { transform: `translate(${m.headX} ${m.headY})` }, fills);
-  const outerL = svgEl("g", { transform: `translate(${m.headX} ${m.headY})` }, lines);
+  const tilt = m.tilt || 0;
+  const outerF = svgEl("g", { transform: `translate(${m.headX} ${m.headY}) rotate(${tilt})` }, fills);
+  const outerL = svgEl("g", { transform: `translate(${m.headX} ${m.headY}) rotate(${tilt})` }, lines);
   const innerF = svgEl("g", {}, outerF);
   const innerL = svgEl("g", {}, outerL);
   if (idle === "doze" || idle === "read") {
@@ -523,7 +525,7 @@ function drawHead(fills, lines, cfg, m, colors, idle) {
     motion(innerF, values, dur, cfg.seed + 11);
     motion(innerL, values, dur, cfg.seed + 11);
   }
-  const p = makePainter(innerF, innerL, colors.ink);
+  const p = figurePainter(innerF, innerL, colors.ink);
   const rx = m.headRx;
   const ry = m.headRy;
   const hairLine = shade(colors.hair, -28);
@@ -532,11 +534,11 @@ function drawHead(fills, lines, cfg, m, colors, idle) {
 
   if (cfg.hairStyle === "curls") {
     [[0, -ry * 0.35, 0.55], [-rx * 0.45, -ry * 0.55, 0.32], [rx * 0.4, -ry * 0.5, 0.3]].forEach((c, i) => {
-      p.shape(blob(c[0], c[1], rx * c[2], rx * c[2] * 0.9, 70 + i, 6), colors.hair, 1.5, hairLine);
+      p.shape(blob(c[0], c[1], rx * c[2], rx * c[2] * 0.9, 70 + i, 6), colors.hair, 0);
     });
   } else {
     const back = hairBackPath(cfg.hairStyle, rx, ry);
-    if (back) p.shape(back, colors.hair, 1.8, hairLine);
+    if (back) p.shape(back, colors.hair, 0);
   }
   if (showEars) {
     p.shape(earPath(-rx + 2, 4, false), colors.skin, 1.7, colors.skinLine);
@@ -544,10 +546,12 @@ function drawHead(fills, lines, cfg, m, colors, idle) {
     p.ink(`M ${-rx + 6} 2 Q ${-rx + 12} 6 ${-rx + 5} 11`, 1.3, 0.45, colors.skinLine);
     p.ink(`M ${rx - 6} 1 Q ${rx - 12} 5 ${rx - 4} 10`, 1.3, 0.45, colors.skinLine);
   }
-  p.shape(blob(1, 3, rx, ry, cfg.seed + 2, 9), colors.skin, 2.1, colors.skinLine);
+  p.paint(blob(1, 3, rx, ry, cfg.seed + 2, 9), colors.skin);
+  p.wash(blob(-rx * 0.15, -ry * 0.28, rx * 0.32, ry * 0.2, cfg.seed + 9, 5), colors.paper, 0.24);
+  p.wash(blob(rx * 0.2, ry * 0.35, rx * 0.28, ry * 0.16, cfg.seed + 10, 5), shade(colors.skin, -32), 0.22);
   if (showBangs) hairFront(p, cfg.hairStyle, rx, ry, colors.hair, hairLine);
   else if (cfg.hairStyle !== "bald" && cfg.hairStyle !== "curls") {
-    p.shape(blob(0, -ry * 0.25, rx * 0.98, ry * 0.5, cfg.seed + 19, 7), colors.hair, 1.6, hairLine);
+    p.shape(blob(0, -ry * 0.25, rx * 0.98, ry * 0.5, cfg.seed + 19, 7), colors.hair, 0);
   } else if (cfg.hairStyle === "curls") {
     hairFront(p, "curls", rx, ry, colors.hair, hairLine);
   }
@@ -555,7 +559,7 @@ function drawHead(fills, lines, cfg, m, colors, idle) {
 
   const faceF = svgEl("g", {}, innerF);
   const faceL = svgEl("g", {}, innerL);
-  const face = makePainter(faceF, faceL, colors.ink);
+  const face = figurePainter(faceF, faceL, colors.ink);
   const faceCfg = { ...cfg, idle };
   drawFace(face, faceCfg, m, colors);
 
@@ -602,15 +606,16 @@ export function renderCharacter(cfg, pose = "sit", idle = "breathe") {
     hat: colors0.cloths[cfg.hatColor],
     scarf: colors0.cloths[cfg.scarfColor],
     bag: colors0.cloths[cfg.bagColor],
-    under: cfg.topColor === 5 ? colors0.cloths[0] : colors0.cloths[5],
+    under: colors0.cloths[(cfg.topColor + 3) % colors0.cloths.length],
     tights: shade(bottom, -28),
     blush: colors0.blush,
     shoe: shoeColor(colors0, cfg.seed + cfg.skin),
     paper: colors0.cream,
   };
 
+  const posed = varyPose(m, cfg);
   const svg = svgEl("svg", {
-    viewBox: `0 0 ${m.w} ${m.h}`,
+    viewBox: `0 0 ${posed.w} ${posed.h}`,
     class: `person pose-${pose} idle-${usedIdle}`,
     focusable: "false",
     "aria-hidden": "true",
@@ -619,40 +624,42 @@ export function renderCharacter(cfg, pose = "sit", idle = "breathe") {
   const swayL = svgEl("g", {}, svg);
   sway(swayF, cfg.seed);
   sway(swayL, cfg.seed);
-  const fills = svgEl("g", { filter: "url(#bleed)" }, swayF);
+  const fills = svgEl("g", { filter: "url(#pigment)" }, swayF);
   const lines = swayL;
-  const p = makePainter(fills, lines, colors.ink);
+  const p = figurePainter(fills, lines, colors.ink);
 
-  if (cfg.bag === "backpack") drawPack(p, m, colors.bag);
+  if (cfg.bag === "backpack") drawPack(p, posed, colors.bag);
 
   const shinF = svgEl("g", {}, fills);
   const shinL = svgEl("g", {}, lines);
   if (usedIdle === "swing" && pose === "sit") {
-    const pivotY = (m.hipY + 24).toFixed(1);
-    const values = `0 ${m.cx} ${pivotY}; 5 ${m.cx} ${pivotY}; 0 ${m.cx} ${pivotY}`;
+    const pivotY = (posed.hipY + 24).toFixed(1);
+    const values = `0 ${posed.cx} ${pivotY}; 5 ${posed.cx} ${pivotY}; 0 ${posed.cx} ${pivotY}`;
     motion(shinF, values, "2.5s", cfg.seed + 21);
     motion(shinL, values, "2.5s", cfg.seed + 21);
   }
-  drawLegs(makePainter(shinF, shinL, colors.ink), m, cfg, colors);
+  drawLegs(figurePainter(shinF, shinL, colors.ink), posed, cfg, colors);
 
   const g = garmentOf(cfg.top);
   const hemY = cfg.top === "dress"
-    ? (pose === "sit" ? m.hipY + 86 : m.kneeY + 8)
-    : m.hipY + g.hem;
+    ? (pose === "sit" ? posed.hipY + 86 : posed.kneeY + 8)
+    : posed.hipY + g.hem;
   const flare = cfg.top === "dress" ? 1.22 : cfg.top === "coat" ? 1.08 : 1.02;
-  p.shape(torsoPath(m, hemY, flare), colors.top, 2.2);
-  collar(p, m, g.collar, colors.top, colors.under);
-  clothingInk(p, m, cfg, hemY, colors.top);
+  p.paint(torsoPath(posed, hemY, flare), colors.top);
+  p.wash(blob(posed.cx - 10, posed.shoulderY + 24, posed.shoulderHalf * 0.28, 14, cfg.seed + 3, 5), colors.paper, 0.22);
+  p.wash(blob(posed.cx + 8, hemY - 12, posed.hipHalf * 0.45, 14, cfg.seed + 4, 5), shade(colors.top, -36), 0.32);
+  collar(p, posed, g.collar, colors.top, colors.under);
+  clothingInk(p, posed, cfg, hemY, colors.top);
 
-  if (cfg.scarf !== "none") drawScarf(p, m, colors.scarf, cfg.scarf);
+  if (cfg.scarf !== "none") drawScarf(p, posed, colors.scarf, cfg.scarf);
 
   const sleeve = g.sleeve === "under" ? "under" : g.sleeve;
-  drawArm(p, m.backArm, m.arm, colors, sleeve === "none" ? "none" : sleeve, cfg.seed + 31, true);
+  drawArm(p, posed.backArm, posed.arm, colors, sleeve === "none" ? "none" : sleeve, cfg.seed + 31, true);
 
   const foreF = svgEl("g", {}, fills);
   const foreL = svgEl("g", {}, lines);
   if (usedIdle === "watch") {
-    const [ex, ey] = m.frontArm.elbow;
+    const [ex, ey] = posed.frontArm.elbow;
     const values = `0 ${ex} ${ey}; -24 ${ex} ${ey}; -10 ${ex} ${ey}; 0 ${ex} ${ey}`;
     if (!prefersReducedMotion()) {
       addMotion(foreF, {
@@ -665,19 +672,83 @@ export function renderCharacter(cfg, pose = "sit", idle = "breathe") {
       });
     }
   }
-  const armPainter = makePainter(foreF, foreL, colors.ink);
-  drawArm(armPainter, m.frontArm, m.arm, colors, sleeve, cfg.seed + 44, false);
+  const armPainter = figurePainter(foreF, foreL, colors.ink);
+  drawArm(armPainter, posed.frontArm, posed.arm, colors, sleeve, cfg.seed + 44, false);
   if (usedIdle === "watch") {
-    const wrist = m.frontArm.hand;
-    armPainter.shape(blob(wrist[0] - 2, wrist[1] - 8, 6, 5, cfg.seed + 90, 6), colors.cream, 1.3);
+    const wrist = posed.frontArm.hand;
+    armPainter.paint(blob(wrist[0] - 2, wrist[1] - 8, 6, 5, cfg.seed + 90, 6), colors.paper);
     armPainter.dot(wrist[0] - 2, wrist[1] - 8, 1.1, colors.ink);
   }
 
-  p.shape(neckPath(m), colors.skin, 1.8, colors.skinLine);
-  drawHead(fills, lines, cfg, m, colors, usedIdle);
-  drawBag(p, m, cfg, colors.bag);
+  p.paint(neckPath(posed), colors.skin);
+  drawHead(fills, lines, cfg, posed, colors, usedIdle);
+  drawBag(p, posed, cfg, colors.bag);
   if (usedIdle === "read") {
-    drawLetter(p, m.frontArm.hand[0] - 8, m.frontArm.hand[1] - 6, colors.paper, colors.ink);
+    drawLetter(p, posed.frontArm.hand[0] - 8, posed.frontArm.hand[1] - 6, colors.paper, colors.ink);
   }
+  silhouette(p, posed);
   return svg;
+}
+
+function varyPose(m, cfg) {
+  const next = {
+    ...m,
+    feet: { L: [...m.feet.L], R: [...m.feet.R] },
+    knees: m.knees ? { L: [...m.knees.L], R: [...m.knees.R] } : m.knees,
+    backArm: {
+      shoulder: [...m.backArm.shoulder],
+      elbow: [...m.backArm.elbow],
+      hand: [...m.backArm.hand],
+    },
+    frontArm: {
+      shoulder: [...m.frontArm.shoulder],
+      elbow: [...m.frontArm.elbow],
+      hand: [...m.frontArm.hand],
+    },
+    tilt: ((cfg.seed % 7) - 3) * 2.6,
+  };
+  const drop = 5 + (cfg.seed % 6);
+  next.backArm.shoulder[1] += drop;
+  next.backArm.elbow[1] += drop * 0.45;
+  next.frontArm.shoulder[1] -= 3;
+  if (m.pose === "sit" && cfg.seed % 3 === 0 && next.knees) {
+    next.feet.L = [m.cx + 10, m.feet.L[1] - 6];
+    next.knees.L = [m.cx - 2, m.knees.L[1] + 12];
+  } else if (m.pose === "sit" && cfg.seed % 3 === 1 && next.knees) {
+    next.feet.R = [m.cx - 8, m.feet.R[1] - 4];
+    next.knees.R = [m.cx + 14, m.knees.R[1] + 8];
+  }
+  return next;
+}
+
+function silhouette(p, m) {
+  const { cx, headX, headY, headRx, headRy, shoulderY, shoulderHalf, hipY, hipHalf } = m;
+  p.ink(
+    `M ${headX - headRx * 0.15} ${headY - headRy * 0.92} Q ${headX + headRx * 0.9} ${headY - headRy * 0.15} ${headX + headRx * 0.62} ${headY + headRy * 0.62}`,
+    1.35, 0.5,
+  );
+  p.ink(
+    `M ${headX - headRx * 0.9} ${headY - headRy * 0.15} Q ${headX - headRx} ${headY + headRy * 0.45} ${headX - headRx * 0.25} ${headY + headRy * 0.9}`,
+    1.15, 0.38,
+  );
+  const back = m.backArm;
+  p.ink(
+    `M ${back.shoulder[0] + 2} ${back.shoulder[1] - 6} Q ${back.elbow[0] - 4} ${back.elbow[1]} ${back.hand[0] - 2} ${back.hand[1] + 4}`,
+    1.25, 0.46,
+  );
+  p.ink(
+    `M ${cx - shoulderHalf + 2} ${shoulderY + 16} Q ${cx - hipHalf - 4} ${(shoulderY + hipY) / 2} ${cx - hipHalf * 0.2} ${hipY + 16}`,
+    1.15, 0.34,
+  );
+  const front = m.frontArm;
+  p.ink(
+    `M ${front.shoulder[0] - 2} ${front.shoulder[1]} Q ${front.elbow[0] + 6} ${front.elbow[1]} ${front.hand[0] + 3} ${front.hand[1] + 2}`,
+    1.2, 0.4,
+  );
+  const foot = m.feet.R;
+  const knee = m.knees ? m.knees.R : [foot[0], hipY + 36];
+  p.ink(
+    `M ${knee[0] + 8} ${knee[1] - 2} Q ${foot[0] + 6} ${(knee[1] + foot[1]) / 2} ${foot[0] + 4} ${foot[1] - 4}`,
+    1.1, 0.36,
+  );
 }
