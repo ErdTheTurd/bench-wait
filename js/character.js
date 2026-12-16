@@ -1,104 +1,83 @@
 import { prefersReducedMotion, el } from "./util.js";
 import { palette } from "./palette.js";
 import { bake } from "./watercolor.js";
-import { posture, paintPersonBack } from "./figures.js";
+import { figureColors, paintSitting, paintStanding } from "./figures.js";
+
+/** Canvas pixels per layout unit; figures are baked once at this density. */
+const DENSITY = 2.5;
+
+/** Head height in layout units. Standers wait further back, so read smaller. */
+const SIT_HEAD = 40;
+const STAND_HEAD = 35;
 
 export function measure(pose, body = "average") {
   const k = body === "slim" ? 0.88 : body === "soft" ? 1.14 : 1;
   return pose === "stand" ? measureStand(k) : measureSit(k);
 }
 
-/** Anchor Y: seat line for sit (backs above bench rail), feet for stand. */
+/** Anchor Y: seat line for sit, feet for stand. */
 function measureSit(k) {
-  const cx = 100;
-  const headR = 22 * (0.92 + k * 0.08);
-  const shoulderY = 92;
-  const seatY = 138;
+  const seatY = 172;
   return {
     pose: "sit",
     view: "back",
     w: 200,
-    h: 248,
-    cx,
+    h: 282,
+    cx: 100,
     k,
+    unit: SIT_HEAD,
     anchorY: seatY,
-    headX: cx,
-    headY: 42,
-    headR,
-    shoulderY,
-    shoulderHalf: 50 * k,
     seatY,
-    torsoBot: seatY + 42,
     hipY: seatY + 8,
     footY: seatY + 36,
   };
 }
 
 function measureStand(k) {
-  const cx = 100;
-  const h = 420;
-  const headR = h / 14;
-  const headY = 52;
+  const h = 300;
+  const footY = h - 16;
   return {
     pose: "stand",
     view: "back",
     w: 200,
     h,
-    cx,
+    cx: 100,
     k,
-    anchorY: h - 18,
-    headX: cx,
-    headY,
-    headR,
-    shoulderY: headY + headR * 1.85,
-    shoulderHalf: 36 * k,
-    hipY: 248,
-    hipHalf: 28 * k,
-    torsoBot: 248,
-    footY: h - 18,
+    unit: STAND_HEAD,
+    anchorY: footY,
+    footY,
   };
-}
-
-function shoeColor(colors, seed) {
-  const options = [colors.barkDeep, colors.ink, colors.blueDeep, colors.terraDeep];
-  return options[seed % options.length];
 }
 
 function characterKey(cfg, pose, idle) {
   return [
-    "back-v4",
-    cfg.seed, cfg.body, cfg.skin, cfg.hairStyle, cfg.hair,
+    "linewash-v1",
+    cfg.seed, cfg.body, cfg.skin, cfg.hairStyle, cfg.hair, cfg.glasses,
     cfg.top, cfg.topColor, cfg.bottom, cfg.bottomColor,
     cfg.hat, cfg.hatColor, cfg.scarf, cfg.scarfColor, cfg.bag, cfg.bagColor,
     pose, idle,
   ].join("|");
 }
 
-function paintCharacterCanvas(cfg, pose, idle) {
-  const colors0 = palette();
-  const m0 = measure(pose, cfg.body);
-  const usedIdle = pose === "stand" && (idle === "swing" || idle === "doze") ? "breathe" : idle;
-  const m = posture(m0, cfg, usedIdle);
-  const colors = {
-    ...colors0,
-    skin: colors0.skins[cfg.skin],
-    hair: colors0.hairs[cfg.hair],
-    top: colors0.cloths[cfg.topColor],
-    bottom: colors0.cloths[cfg.bottomColor],
-    hat: colors0.cloths[cfg.hatColor],
-    scarf: colors0.cloths[cfg.scarfColor],
-    bag: colors0.cloths[cfg.bagColor],
-    shoe: shoeColor(colors0, cfg.seed + cfg.skin),
-  };
+function usableIdle(pose, idle) {
+  return pose === "stand" && (idle === "swing" || idle === "doze") ? "breathe" : idle;
+}
 
-  return bake(characterKey(cfg, pose, usedIdle), m0.w, m0.h, (ctx) => {
-    paintPersonBack(ctx, cfg, m, colors, pose, usedIdle);
+function paintCharacterCanvas(cfg, pose, idle) {
+  const m = measure(pose, cfg.body);
+  const colors = figureColors(palette(), cfg);
+  const w = Math.round(m.w * DENSITY);
+  const h = Math.round(m.h * DENSITY);
+  return bake(characterKey(cfg, pose, idle), w, h, (ctx) => {
+    const frame = { ox: m.cx, oy: m.anchorY, unit: m.unit, sc: DENSITY };
+    if (pose === "stand") paintStanding(ctx, cfg, idle, colors, frame);
+    else paintSitting(ctx, cfg, idle, colors, frame);
   }, { paper: false, grain: true });
 }
 
 export function renderCharacter(cfg, pose = "sit", idle = "breathe") {
-  const usedIdle = pose === "stand" && (idle === "swing" || idle === "doze") ? "breathe" : idle;
-  const baked = paintCharacterCanvas(cfg, pose, idle);
+  const usedIdle = usableIdle(pose, idle);
+  const baked = paintCharacterCanvas(cfg, pose, usedIdle);
   const wrap = el("div", {
     class: `person pose-${pose} idle-${usedIdle} view-back`,
     "aria-hidden": "true",
@@ -108,7 +87,10 @@ export function renderCharacter(cfg, pose = "sit", idle = "breathe") {
   node.height = baked.height;
   node.className = "person-canvas";
   node.getContext("2d").drawImage(baked, 0, 0);
-  if (!prefersReducedMotion()) wrap.classList.add("breathe");
+  if (!prefersReducedMotion()) {
+    wrap.classList.add("breathe");
+    wrap.style.setProperty("--breath-delay", `${-((cfg.seed % 47) / 10).toFixed(1)}s`);
+  }
   wrap.append(node);
   return wrap;
 }
