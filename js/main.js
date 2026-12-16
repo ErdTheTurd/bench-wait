@@ -3,6 +3,23 @@ import { mountCreator } from "./creator.js";
 import { mountBench } from "./bench.js";
 import { setSound, paperTap } from "./audio.js";
 import { el } from "./util.js";
+import { paperGrain } from "./watercolor.js";
+
+function mountGrain() {
+  const node = document.querySelector("#grain");
+  if (!node) return;
+  const tile = paperGrain();
+  const paint = () => {
+    node.width = window.innerWidth;
+    node.height = window.innerHeight;
+    const ctx = node.getContext("2d");
+    const pattern = ctx.createPattern(tile, "repeat");
+    ctx.fillStyle = pattern;
+    ctx.fillRect(0, 0, node.width, node.height);
+  };
+  paint();
+  window.addEventListener("resize", paint);
+}
 
 const state = {
   ...loadGame(),
@@ -93,5 +110,6 @@ document.addEventListener("pointerdown", (event) => {
   if (event.target.closest("button")) paperTap();
 });
 
+mountGrain();
 window.requestAnimationFrame(frame);
 show(state.sitting ? "bench" : "creator");

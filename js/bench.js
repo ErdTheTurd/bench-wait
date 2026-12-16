@@ -1,5 +1,5 @@
-import { el, svgEl, formatClock, formatTotal, formatWait, formatWaitLong } from "./util.js";
-import { palette } from "./palette.js";
+import { el, formatClock, formatTotal, formatWait, formatWaitLong } from "./util.js";
+import { pickupArt } from "./pickup.js";
 import { renderCharacter } from "./character.js";
 import { ACTIVITY, REGULARS, makeWaiter } from "./people.js";
 import { layoutFor, actorBox } from "./layout.js";
@@ -254,7 +254,7 @@ export function mountBench(host, state, hooks) {
     const captions = { bus: "the bus", bicycle: "a bicycle", dog: "their dog" };
     const node = el("div", { class: `pickup ${fromLeft ? "from-left" : "from-right"}` });
     node.style.bottom = `${((layout.h - layout.groundY) / layout.h) * 100}%`;
-    node.append(pickupSvg(type), el("span", { class: "pickup-label", text: captions[type] }));
+    node.append(pickupNode(type), el("span", { class: "pickup-label", text: captions[type] }));
     stage.append(node);
     window.setTimeout(() => node.remove(), 4300);
   }
@@ -329,18 +329,20 @@ export function mountBench(host, state, hooks) {
 }
 
 function holes() {
-  const svg = svgEl("svg", { class: "holes", viewBox: "0 0 12 90", "aria-hidden": "true" });
+  const c = document.createElement("canvas");
+  c.width = 12;
+  c.height = 90;
+  c.className = "holes";
+  c.setAttribute("aria-hidden", "true");
+  const ctx = c.getContext("2d");
+  ctx.strokeStyle = "#5a5146";
+  ctx.lineWidth = 0.9;
   for (let y = 6; y < 88; y += 12) {
-    svgEl("circle", {
-      cx: 6 + (y % 5) * 0.15,
-      cy: y,
-      r: 1.5,
-      fill: "none",
-      stroke: "currentColor",
-      "stroke-width": 0.7,
-    }, svg);
+    ctx.beginPath();
+    ctx.arc(6 + (y % 5) * 0.15, y, 1.5, 0, Math.PI * 2);
+    ctx.stroke();
   }
-  return svg;
+  return c;
 }
 
 function seedWaiters(layout, playerName) {
@@ -394,48 +396,11 @@ function reseat(waiters, layout) {
   return kept;
 }
 
-function pickupSvg(type) {
-  const c = palette();
-  const svg = svgEl("svg", { viewBox: "0 0 160 90", class: "pickup-art", "aria-hidden": "true" });
-  if (type === "bus") {
-    svgEl("path", {
-      d: "M 18 28 Q 20 16 40 14 L 120 16 Q 138 18 140 32 L 142 58 L 16 60 Z",
-      fill: c.blue, stroke: c.ink, "stroke-width": 2, "stroke-linejoin": "round",
-    }, svg);
-    svgEl("path", {
-      d: "M 36 24 L 58 23 L 58 42 L 34 43 Z M 66 23 L 92 24 L 92 42 L 66 42 Z M 100 24 L 126 26 L 128 42 L 100 42 Z",
-      fill: c.cream, stroke: c.ink, "stroke-width": 1.4,
-    }, svg);
-    wheel(svg, 42, 62, c);
-    wheel(svg, 116, 62, c);
-  } else if (type === "bicycle") {
-    wheel(svg, 36, 58, c);
-    wheel(svg, 112, 58, c);
-    svgEl("path", {
-      d: "M 36 58 L 78 58 L 96 30 L 120 30 M 78 58 L 70 32 L 96 30 M 70 32 L 48 32",
-      fill: "none", stroke: c.ink, "stroke-width": 2.4, "stroke-linecap": "round", "stroke-linejoin": "round",
-    }, svg);
-  } else {
-    svgEl("path", {
-      d: "M 28 48 Q 40 30 70 34 Q 104 28 118 46 Q 124 60 100 64 Q 60 70 30 58 Z",
-      fill: c.ochreDeep, stroke: c.ink, "stroke-width": 2,
-    }, svg);
-    svgEl("path", {
-      d: "M 108 46 Q 130 36 138 48 Q 128 58 112 54 Z",
-      fill: c.ochre, stroke: c.ink, "stroke-width": 2,
-    }, svg);
-    svgEl("circle", { cx: 132, cy: 46, r: 1.4, fill: c.ink }, svg);
-    svgEl("path", { d: "M 40 60 L 36 76 M 58 64 L 54 78 M 86 64 L 90 78 M 104 60 L 110 76", fill: "none", stroke: c.ink, "stroke-width": 2, "stroke-linecap": "round" }, svg);
-    svgEl("path", { d: "M 30 50 Q 14 40 20 28", fill: "none", stroke: c.ink, "stroke-width": 2, "stroke-linecap": "round" }, svg);
-  }
-  return svg;
-}
-
-function wheel(svg, cx, cy, colors) {
-  svgEl("circle", { cx, cy, r: 12, fill: cFill(colors.paper), stroke: colors.ink, "stroke-width": 2.2 }, svg);
-  svgEl("circle", { cx, cy, r: 3, fill: colors.ink }, svg);
-}
-
-function cFill(value) {
-  return value;
+function pickupNode(type) {
+  const baked = pickupArt(type);
+  const img = new Image();
+  img.src = baked.toDataURL("image/png");
+  img.className = "pickup-art";
+  img.alt = "";
+  return img;
 }

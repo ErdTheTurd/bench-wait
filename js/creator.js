@@ -10,11 +10,9 @@ export function mountCreator(host, state, hooks) {
   let character = sanitize(state.character || defaultCharacter());
 
   const preview = el("div", { class: "preview" });
-  const sky = el("div", { class: "preview-sky", "aria-hidden": "true" });
-  const ground = el("div", { class: "preview-ground", "aria-hidden": "true" });
   const bench = el("div", { class: "preview-bench", "aria-hidden": "true" });
   const wrap = el("div", { class: "person-wrap" });
-  preview.append(renderSketch(420, 500), sky, ground, bench, wrap);
+  preview.append(renderSketch(420, 500), bench, wrap);
 
   const form = el("form", { class: "notes" });
   const nameInput = el("input", {
@@ -33,9 +31,9 @@ export function mountCreator(host, state, hooks) {
   }
 
   function align() {
-    const svg = wrap.querySelector("svg");
-    if (!svg) return;
-    const height = svg.getBoundingClientRect().height;
+    const node = wrap.querySelector("canvas.person-canvas");
+    if (!node) return;
+    const height = node.getBoundingClientRect().height;
     if (!height) return;
     const m = measure("sit", character.body);
     const hipFromBottom = height * (1 - m.hipY / m.h);
