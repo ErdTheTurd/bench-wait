@@ -1,6 +1,7 @@
 import { el, formatTotal } from "./util.js";
 import { palette } from "./palette.js";
 import { measure, renderCharacter } from "./character.js";
+import { renderSketch } from "./park.js";
 import { OPTIONS, shuffleCharacter, sanitize, defaultCharacter } from "./people.js";
 
 export function mountCreator(host, state, hooks) {
@@ -13,7 +14,7 @@ export function mountCreator(host, state, hooks) {
   const ground = el("div", { class: "preview-ground", "aria-hidden": "true" });
   const bench = el("div", { class: "preview-bench", "aria-hidden": "true" });
   const wrap = el("div", { class: "person-wrap" });
-  preview.append(sky, ground, bench, wrap);
+  preview.append(renderSketch(420, 500), sky, ground, bench, wrap);
 
   const form = el("form", { class: "notes" });
   const nameInput = el("input", {

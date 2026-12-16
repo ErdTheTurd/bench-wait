@@ -21,23 +21,19 @@ export function renderPark(layout) {
   const p = makePainter(wash, ink, c.ink);
   const rng = mulberry32(7);
 
-  svgEl("rect", { width: w, height: h, fill: c.blue }, wash);
-  p.wash(blob(w * 0.73, h * 0.13, Math.min(78, w * 0.055), Math.min(70, h * 0.08), 4, 8), c.sun, 0.88);
-  p.wash(blob(w * 0.18, groundY - 40, w * 0.42, 90, 5, 7), shade(c.blueDeep, 30), 0.35);
-  p.wash(blob(w * 0.72, groundY - 20, w * 0.38, 70, 6, 7), shade(c.sage, 20), 0.28);
+  paintSky(p, c, w, h, groundY);
+  paintSun(p, c, w, h);
   p.ink(birdV(w * 0.58, 120, 7), 1.6, 0.45);
   p.ink(birdV(w * 0.64, 148, 5), 1.4, 0.35);
   p.ink(birdV(w * 0.22, 96, 6), 1.5, 0.3);
 
-  const horizon = groundY - 120;
-  svgEl("rect", { x: 0, y: horizon, width: w, height: h - horizon, fill: shade(c.sage, 18) }, wash);
-  p.wash(blob(w * 0.5, groundY + 10, w * 0.62, 36, 8, 7), shade(c.ochre, 20), 0.45);
+  paintGround(p, c, w, h, groundY);
 
   drawTree(p, c, Math.max(70, bench.x1 - 210), groundY, 1);
   if (w > 1000) drawTree(p, c, Math.min(w - 80, bench.x2 + 230), groundY + 8, 0.72);
 
   const pathY = groundY - 36;
-  p.shape(
+  p.paint(
     `M ${-20} ${pathY} Q ${w * 0.3} ${pathY - 16} ${w * 0.55} ${pathY + 6} T ${w + 20} ${pathY - 8}
      L ${w + 20} ${pathY + 48} Q ${w * 0.4} ${pathY + 30} -20 ${pathY + 44} Z`,
     shade(c.ochre, 8),
@@ -106,25 +102,87 @@ export function renderPark(layout) {
   return svg;
 }
 
+function brushBand(w, y, band, seed, amp) {
+  const rng = mulberry32(seed);
+  let d = `M -40 ${y + (rng() - 0.5) * amp}`;
+  const steps = 6;
+  for (let i = 1; i <= steps; i += 1) {
+    const x = ((w + 80) * i) / steps - 40;
+    const cy = y + (rng() - 0.5) * amp;
+    const ey = y + (rng() - 0.5) * amp * 0.6;
+    d += ` Q ${x - (w / steps) * 0.5} ${cy} ${x} ${ey}`;
+  }
+  d += ` L ${w + 40} ${y + band} Q ${w * 0.55} ${y + band + (rng() - 0.4) * 28} ${w * 0.2} ${y + band - 6} T -40 ${y + band + 4} Z`;
+  return d;
+}
+
+function paintSky(p, c, w, h, groundY) {
+  p.wash(brushBand(w, -50, groundY * 0.78, 2, 36), shade(c.dusk, -20), 1);
+  p.wash(brushBand(w, groundY * 0.22, groundY * 0.5, 7, 42), c.dusk, 0.82);
+  p.wash(brushBand(w, groundY * 0.5, groundY * 0.38, 11, 28), shade(c.dusk, 22), 0.9);
+  p.ink(`M -16 ${groundY * 0.62} Q ${w * 0.33} ${groundY * 0.54} ${w * 0.78} ${groundY * 0.66}`, 2.2, 0.22, shade(c.dusk, -32));
+}
+
+function paintSun(p, c, w, h) {
+  const cx = w * 0.74;
+  const cy = h * 0.15;
+  p.wash(blob(cx, cy, 62, 54, 4, 9), shade(c.rust, 48), 0.92);
+  p.wash(blob(cx + 8, cy + 10, 26, 18, 8, 6), c.paper, 0.35);
+  p.ink(`M ${cx - 36} ${cy + 8} Q ${cx - 4} ${cy + 34} ${cx + 30} ${cy + 14}`, 1.4, 0.32, shade(c.rust, -24));
+}
+
+function paintGround(p, c, w, h, groundY) {
+  p.wash(brushBand(w, groundY - 80, h - groundY + 120, 5, 30), shade(c.moss, -10), 1);
+  p.wash(brushBand(w, groundY - 10, 110, 14, 18), c.moss, 0.78);
+  p.wash(brushBand(w, groundY + 18, 64, 19, 14), shade(c.rust, 34), 0.88);
+  p.ink(`M -12 ${groundY - 6} Q ${w * 0.42} ${groundY - 22} ${w + 8} ${groundY + 6}`, 2, 0.32, shade(c.moss, -34));
+}
+
+export function renderSketch(w, h) {
+  const c = palette();
+  const svg = svgEl("svg", {
+    class: "preview-wash",
+    viewBox: `0 0 ${w} ${h}`,
+    preserveAspectRatio: "xMidYMid slice",
+    "aria-hidden": "true",
+  });
+  const fills = svgEl("g", {}, svg);
+  const lines = svgEl("g", {}, svg);
+  const p = makePainter(fills, lines, c.ink);
+  const groundY = h * 0.7;
+  paintSky(p, c, w, h, groundY);
+  paintSun(p, c, w, h);
+  paintGround(p, c, w, h, groundY);
+  return svg;
+}
+
 function drawTree(p, c, x, ground, sc) {
   const trunkTop = ground - 210 * sc;
-  p.shape(
+  p.paint(
     `M ${x - 14 * sc} ${trunkTop}
      Q ${x - 22 * sc} ${ground - 40} ${x - 18 * sc} ${ground}
      L ${x + 16 * sc} ${ground + 2}
      Q ${x + 10 * sc} ${ground - 80} ${x + 8 * sc} ${trunkTop + 20}
      Z`,
     c.bark,
-    2,
+  );
+  p.ink(
+    `M ${x - 8 * sc} ${trunkTop + 16} Q ${x - 14 * sc} ${ground - 50} ${x - 10 * sc} ${ground - 4}`,
+    1.5 * sc, 0.45, c.ink,
   );
   const crowns = [
-    [0, -268, 92, 70, c.sageDeep],
-    [-36, -246, 70, 58, c.sage],
-    [40, -240, 74, 60, c.leaf],
+    [0, -268, 96, 74, shade(c.moss, -16)],
+    [-40, -250, 72, 60, c.moss],
+    [44, -242, 78, 64, shade(c.moss, 12)],
+    [6, -300, 54, 40, shade(c.moss, -28)],
   ];
   crowns.forEach((crown, i) => {
-    p.shape(blob(x + crown[0] * sc, ground + crown[1] * sc, crown[2] * sc, crown[3] * sc, 200 + i + Math.round(x), 7), crown[4], 1.7);
+    p.paint(blob(x + crown[0] * sc, ground + crown[1] * sc, crown[2] * sc, crown[3] * sc, 200 + i + Math.round(x), 7), crown[4]);
   });
+  p.ink(
+    `M ${x - 20 * sc} ${ground - 250 * sc} Q ${x + 10 * sc} ${ground - 290 * sc} ${x + 36 * sc} ${ground - 240 * sc}`,
+    1.3, 0.3, shade(c.moss, -36),
+  );
   p.ink(
     `M ${x - 30 * sc} ${trunkTop + 10} Q ${x - 70 * sc} ${trunkTop - 20} ${x - 110 * sc} ${trunkTop + 16}`,
     3 * sc,

@@ -20,6 +20,21 @@
         <feMergeNode in="SourceGraphic"/>
       </feMerge>
     </filter>
+    <filter id="pigment" x="-18%" y="-18%" width="136%" height="136%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="2" result="grain"/>
+      <feColorMatrix in="grain" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.5 0" result="ga"/>
+      <feComposite in="SourceGraphic" in2="ga" operator="arithmetic" k1="0" k2="0.82" k3="0.28" k4="0" result="tex"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.012 0.028" numOctaves="2" seed="9" result="warp"/>
+      <feDisplacementMap in="tex" in2="warp" scale="6" xChannelSelector="R" yChannelSelector="G" result="wet"/>
+      <feMorphology in="SourceAlpha" operator="dilate" radius="1.6" result="grown"/>
+      <feComposite in="grown" in2="SourceAlpha" operator="out" result="rim"/>
+      <feFlood flood-color="#2a241c" flood-opacity="0.22" result="flood"/>
+      <feComposite in="flood" in2="rim" operator="in" result="pool"/>
+      <feMerge>
+        <feMergeNode in="wet"/>
+        <feMergeNode in="pool"/>
+      </feMerge>
+    </filter>
     <filter id="grain" x="0" y="0" width="1" height="1" filterUnits="objectBoundingBox" color-interpolation-filters="sRGB">
       <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch"/>
       <feColorMatrix type="matrix" values="0 0 0 0 0.22  0 0 0 0 0.18  0 0 0 0 0.13  0 0 0 0.55 0"/>
