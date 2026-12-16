@@ -73,7 +73,7 @@ class Painter {
     if (o.base !== false) paperBase(this.ctx, pts, this.c.paper);
     if (o.color) {
       glaze(this.ctx, pts, o.color, this.next(), {
-        alpha: o.alpha ?? 0.8,
+        alpha: o.alpha ?? 0.9,
         amp: o.amp ?? 1.2,
         grow: o.grow ?? 1.1 + r() * 0.9,
         dx: o.dx ?? (r() - 0.3) * 2.2,
@@ -81,9 +81,23 @@ class Painter {
         edge: o.edge ?? 0.5,
         mottle: o.mottle ?? 0.26,
         grain: o.grain ?? 0.45,
-        lift: o.lift === false ? null : [f * 0.75, f * 0.6, o.lift ?? 0.6],
+        lift: o.lift === false ? null : [f * 0.75, f * 0.6, o.lift ?? 0.5],
         charge: o.charge === false ? null : o.charge || (r() < 0.55 ? this.c.charges[Math.floor(r() * this.c.charges.length)] : null),
         bloom: o.bloom ?? r() < 0.25,
+        scale: this.sc,
+      });
+    }
+    if (o.color && (o.deep ?? (o.form ?? 0.14) >= 0.2)) {
+      // pigment that slid down while the wash was wet
+      glaze(this.ctx, pts, o.color, this.next(), {
+        alpha: 0.45,
+        amp: 1.6,
+        grow: 0,
+        clip: pts,
+        cut: [f * 0.3, -f * 2.2],
+        edge: 0.4,
+        mottle: 0.3,
+        grain: 0.4,
         scale: this.sc,
       });
     }
@@ -300,7 +314,7 @@ function headOutline(turn) {
   const a = Math.abs(turn);
   const s = Math.sign(turn) || 1;
   const right = [
-    [0.25, -0.48], [0.37, -0.32], [0.4, -0.1], [0.38, 0.1], [0.31, 0.28], [0.22, 0.42], [0.15, 0.52],
+    [0.25, -0.48], [0.37, -0.32], [0.4, -0.1], [0.37, 0.08], [0.3, 0.21], [0.22, 0.31], [0.17, 0.48],
   ];
   const face = [
     [0.25, -0.48], [0.38, -0.32], [0.42 + 0.03 * a, -0.1],
@@ -338,22 +352,25 @@ function hairShape(style, rng) {
   }
   if (style === "waves") {
     return [
-      [0, -0.58], [0.32, -0.5], [0.47, -0.26], [0.51, 0.08], [0.58, 0.42], [0.66, 0.74], [0.6, 1.0],
-      [0.44, 1.1, "c"], [0.32, 1.02], [0.16, 1.12, "c"], [0.0, 1.05], [-0.16, 1.13, "c"], [-0.34, 1.04],
-      [-0.5, 1.08, "c"], [-0.62, 0.9], [-0.64, 0.62], [-0.56, 0.32], [-0.5, 0.04], [-0.46, -0.27], [-0.31, -0.51],
+      [0, -0.58], [0.32, -0.5], [0.47, -0.26], [0.51, 0.08], [0.57, 0.4], [0.65, 0.72], [0.62, 0.98],
+      [0.5, 1.1 + j()], [0.3, 1.13 + j()], [0.16, 1.06], [-0.02, 1.1 + j()], [-0.26, 1.15 + j()],
+      [-0.42, 1.08], [-0.56, 1.02], [-0.64, 0.82], [-0.64, 0.6], [-0.56, 0.32],
+      [-0.5, 0.04], [-0.46, -0.27], [-0.31, -0.51],
     ];
   }
   if (style === "curls") {
     const pts = [];
+    const ph = rng() * 6;
     let a = -Math.PI / 2;
-    while (a < Math.PI * 1.5 - 0.2) {
-      const step = 0.22 + rng() * 0.28;
-      const ry = Math.sin(a) > 0.2 ? 0.58 : 0.68;
-      const rx = 0.62 + (rng() - 0.5) * 0.06;
-      pts.push([Math.cos(a) * rx, -0.1 + Math.sin(a) * ry]);
+    while (a < Math.PI * 1.5 - 0.15) {
+      const step = 0.18 + rng() * 0.32;
+      const wob = 1 + 0.07 * Math.sin(2 * a + ph) + 0.05 * Math.sin(3 * a + ph * 2);
+      const ry = Math.sin(a) > 0.25 ? 0.56 : 0.64;
+      const rx = 0.62 * wob;
+      pts.push([Math.cos(a) * rx, -0.12 + Math.sin(a) * ry * wob]);
       const mid = a + step / 2;
-      const puff = 1.05 + rng() * 0.07;
-      pts.push([Math.cos(mid) * rx * puff, -0.1 + Math.sin(mid) * ry * puff]);
+      const puff = 1.02 + rng() * 0.09;
+      pts.push([Math.cos(mid) * rx * puff, -0.12 + Math.sin(mid) * ry * wob * puff]);
       a += step;
     }
     return pts;
@@ -376,13 +393,19 @@ function hairStrands(style, rng) {
   const whorl = [0.06, -0.3];
   if (style === "bald") return out;
   if (style === "curls") {
-    for (let i = 0; i < 14; i += 1) {
+    for (let i = 0; i < 16; i += 1) {
       const a = rng() * Math.PI * 2;
-      const rr = 0.15 + rng() * 0.42;
+      const rr = 0.12 + rng() * 0.44;
       const cx = Math.cos(a) * rr;
-      const cy = -0.12 + Math.sin(a) * rr * 0.95;
-      const s = 0.05 + rng() * 0.04;
-      out.push([[cx - s, cy], [cx - s * 0.3, cy - s], [cx + s * 0.7, cy - s * 0.5], [cx + s * 0.6, cy + s * 0.6]]);
+      const cy = -0.14 + Math.sin(a) * rr * 0.9;
+      const s = 0.04 + rng() * 0.05;
+      const o = rng() * Math.PI * 2;
+      const arc = [];
+      for (let k = 0; k < 4; k += 1) {
+        const t = o + k * (0.9 + rng() * 0.3);
+        arc.push([cx + Math.cos(t) * s * (1 - k * 0.12), cy + Math.sin(t) * s * (1 - k * 0.12)]);
+      }
+      out.push(arc);
     }
     return out;
   }
@@ -490,10 +513,10 @@ function paintHead(P, cfg, H) {
     }
   }
 
-  paintHat(P, cfg, T, rng);
+  paintHat(P, cfg, T, rng, T(head));
 }
 
-function paintHat(P, cfg, T, rng) {
+function paintHat(P, cfg, T, rng, headPts) {
   const { c } = P;
   const hat = cfg.hat;
   if (hat === "none") return;
@@ -546,6 +569,7 @@ function paintHat(P, cfg, T, rng) {
       alpha: 0.7,
       inkW: 0.7,
     });
+    P.wash(T([[-0.55, -0.05], [0, -0.02], [0.56, -0.06], [0.5, 0.36], [0.05, 0.46], [-0.46, 0.32]]), shade(c.cool, -25), { alpha: 0.6, edge: 0.5, clip: headPts });
     const brim = [[-0.86, -0.13], [-0.52, -0.25], [0, -0.28], [0.52, -0.25], [0.88, -0.12], [0.55, 0.02], [0, 0.06], [-0.55, 0.01]];
     P.part(T(brim), {
       color: c.hat,
@@ -735,7 +759,7 @@ export function paintSitting(ctx, cfg, idle, colors, frame) {
 
   if (pose.prop === "paper") {
     const sheet = [[-1.82, -3.5], [-0.7, -3.4], [0, -3.46], [0.7, -3.38], [1.84, -3.48], [1.88, -1.7], [0.9, -1.62], [0, -1.66], [-1.8, -1.72]];
-    P.part(Ls(sheet), { color: mix(c.paper, c.ink, 0.08), alpha: 0.65, form: 0.3, formAlpha: 0.22, inkW: 0.95 });
+    P.part(Ls(sheet), { color: mix(c.paper, c.ink, 0.08), alpha: 0.65, form: 0.3, formAlpha: 0.22, deep: false, charge: false, inkW: 0.95 });
     P.line(Ls([[0.0, -3.46], [0.03, -2.6], [0.0, -1.66]]), { width: 0.8, alpha: 0.6 });
     for (const cx of [-1.62, -1.12, 0.22, 0.72, 1.22]) {
       for (let y = -3.15; y < -1.9; y += 0.1 + r() * 0.05) {
@@ -989,6 +1013,8 @@ export function paintStanding(ctx, cfg, idle, colors, frame) {
     } else {
       P.part(pts, {
         color: c.bottom,
+        alpha: 0.96,
+        lift: 0.3,
         shadow: c.cool,
         shadowPts: [[knee[0] + 0.02, -3.8], [knee[0] + 1, -3.8], [knee[0] + 1, 0.2], [knee[0] + 0.02, 0.2]],
         shadowAlpha: 0.45,
@@ -1006,9 +1032,7 @@ export function paintStanding(ctx, cfg, idle, colors, frame) {
     const sk = [[X(-wh, waistY + 0.2), waistY + 0.2], [X(wh, waistY + 0.2), waistY + 0.2], [X(hh + 0.22, -2.3), -2.2, "c"], [0.1, -2.12], [X(-hh - 0.24, -2.3), -2.22, "c"]];
     P.part(sk, {
       color: c.bottom,
-      shadow: c.cool,
-      shadowPts: [[0.15, -4.5], [2, -4.5], [2, -1.8], [0.3, -1.8]],
-      shadowAlpha: 0.42,
+      form: 0.26,
       inkW: 1.2,
     });
     P.line([[X(-0.25, -3.4), -3.7], [-0.32, -2.25]], { width: 0.6, alpha: 0.45 });
@@ -1027,23 +1051,24 @@ export function paintStanding(ctx, cfg, idle, colors, frame) {
     ];
     if (hemY > -3.3) {
       pts.push([X(s * (hh + 0.03), hemY), hemY, "c"]);
+      pts.push([X(s * hh * 0.55, hemY), hemY + 0.02]);
     } else {
       const flare = cfg.top === "dress" ? 0.24 : 0.14;
       pts.push([X(s * (hh + flare), -2.8), -2.8]);
       pts.push([s * (hh + flare + 0.06) + shift * 0.3, hemY, "c"]);
+      pts.push([s * (hh + flare) * 0.55 + shift * 0.3, hemY + 0.03]);
     }
     return pts;
   };
   const body = [...side(-1), [0, hemY + 0.03], ...side(1).reverse(), [X(nw * 0.4, neckY), neckY + 0.04], [X(-nw * 0.4, neckY), neckY + 0.04]];
   P.part(body, {
     color: c.top,
-    alpha: 0.86,
+    form: 0.32,
     shadow: c.cool,
     shadowList: [
-      [[X(0.12, -5.9), -6.1], [2, -6.1], [2, 0], [0.4, 0], [0.4, -3.8], [X(0.2, -4.8), -4.8]],
       [[-2, neckY + 0.04], [2, neckY + 0.04], [2, neckY + 0.2], [0, neckY + 0.28], [-2, neckY + 0.18]],
     ],
-    shadowAlpha: 0.42,
+    shadowAlpha: 0.36,
     inkW: 1.25,
   });
   P.hatch(body, [X(sh * 0.3, -5), -5.3, X(sh, -4), -3.6], { gap: 5, alpha: 0.2 });
