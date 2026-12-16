@@ -67,7 +67,7 @@ function paintParkScene(ctx, layout) {
     },
     c.puddle,
     19,
-    { layers: 9, alpha: 0.1, bloom: true },
+    { layers: 8, alpha: 0.08, bloom: false },
   );
   paintPigeon(ctx, bench.x1 + 30, groundY - 8, 31, 1.15, false);
   paintPigeon(ctx, puddleX + 36, groundY - 4, 44, 0.95, true);
@@ -191,7 +191,7 @@ function cloneCanvas(src) {
 
 export function renderPark(layout) {
   const c = palette();
-  const baked = bake(`park-${layout.id}`, layout.w, layout.h, (ctx, w, h) => {
+  const baked = bake(`park-v3-${layout.id}`, layout.w, layout.h, (ctx, w, h) => {
     ctx.fillStyle = c.paper;
     ctx.fillRect(0, 0, w, h);
     paintParkScene(ctx, layout);
@@ -228,7 +228,7 @@ export function renderPark(layout) {
 
 export function renderSketch(w, h) {
   const c = palette();
-  const baked = bake(`sketch-${w}x${h}`, w, h, (ctx) => {
+  const baked = bake(`sketch-v3-${w}x${h}`, w, h, (ctx) => {
     ctx.fillStyle = c.paper;
     ctx.fillRect(0, 0, w, h);
     const groundY = h * 0.7;

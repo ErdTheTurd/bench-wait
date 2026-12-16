@@ -1,20 +1,24 @@
 import { prefersReducedMotion, el } from "./util.js";
-import { palette, shade } from "./palette.js";
-import { bake, paintWash, brokenContour, multiplyPaper } from "./watercolor.js";
+import { palette, shade, mix } from "./palette.js";
+import { bake, paintWash, paintOpaqueBase, paintSolid, outlineInk } from "./watercolor.js";
 import {
   posture,
-  pathSitLegs,
-  pathStandLegs,
+  pathSitOutline,
+  pathStandOutline,
+  pathSitLap,
+  pathSitThighs,
+  pathSitShins,
   pathSitTorso,
+  pathStandLegs,
   pathStandTorso,
   pathBackArm,
   pathFrontArm,
   pathHead,
+  pathNeck,
   pathHair,
   pathHat,
   pathScarf,
   pathSkirt,
-  pathSilhouette,
   drawFaceMarks,
 } from "./figures.js";
 
@@ -25,6 +29,7 @@ export function measure(pose, body = "average") {
 
 function measureSit(k) {
   const cx = 130;
+  const seatY = 172;
   return {
     pose: "sit",
     w: 260,
@@ -32,28 +37,18 @@ function measureSit(k) {
     cx,
     k,
     headX: cx,
-    headY: 78,
-    headRx: 35 * (0.9 + k * 0.12),
-    headRy: 39,
-    neckHalf: 12 * (0.9 + k * 0.12),
-    shoulderY: 148,
-    shoulderHalf: 50 * k,
-    hipY: 196,
-    hipHalf: 48 * k,
-    footY: 312,
-    arm: 15 * (0.9 + k * 0.12),
-    feet: { L: [cx - 40 * k, 306], R: [cx + 36 * k, 308] },
-    knees: { L: [cx - 50 * k, 228], R: [cx + 44 * k, 234] },
-    backArm: {
-      shoulder: [cx - 46 * k, 156],
-      elbow: [cx - 58 * k, 196],
-      hand: [cx - 28, 214],
-    },
-    frontArm: {
-      shoulder: [cx + 44 * k, 154],
-      elbow: [cx + 62 * k, 194],
-      hand: [cx + 18, 216],
-    },
+    headY: 80,
+    headRx: 33 * (0.9 + k * 0.1),
+    headRy: 37,
+    neckHalf: 10 * (0.9 + k * 0.1),
+    shoulderY: 126,
+    shoulderHalf: 46 * k,
+    seatY,
+    hipY: seatY + 8,
+    hipHalf: 44 * k,
+    footY: 304,
+    feet: { L: [cx - 34 * k, 298], R: [cx + 30 * k, 300] },
+    knees: { L: [cx - 46 * k, 224], R: [cx + 40 * k, 226] },
   };
 }
 
@@ -74,33 +69,17 @@ function measureStand(k) {
     shoulderHalf: 46 * k,
     hipY: 252,
     hipHalf: 30 * k,
-    kneeY: 352,
     footY: 458,
-    arm: 14.5 * (0.9 + k * 0.1),
     feet: { L: [cx - 34 * k, 454], R: [cx + 36 * k, 456] },
     knees: { L: [cx - 26 * k, 354], R: [cx + 28 * k, 358] },
-    backArm: {
-      shoulder: [cx - 44 * k, 152],
-      elbow: [cx - 52 * k, 214],
-      hand: [cx - 46 * k, 286],
-    },
-    frontArm: {
-      shoulder: [cx + 44 * k, 152],
-      elbow: [cx + 54 * k, 216],
-      hand: [cx + 44 * k, 288],
-    },
   };
 }
 
 function garmentOf(top) {
   switch (top) {
-    case "coat": return { hem: 22, sleeve: "long" };
-    case "sweater": return { hem: 10, sleeve: "long" };
-    case "shirt": return { hem: 0, sleeve: "long" };
-    case "jacket": return { hem: 8, sleeve: "long" };
-    case "vest": return { hem: -2, sleeve: "under" };
-    case "dress": return { hem: 0, sleeve: "short" };
-    default: return { hem: 12, sleeve: "long" };
+    case "vest": return { sleeve: "under" };
+    case "dress": return { sleeve: "short" };
+    default: return { sleeve: "long" };
   }
 }
 
@@ -111,11 +90,11 @@ function shoeColor(colors, seed) {
 
 function characterKey(cfg, pose, idle) {
   return [
+    "v7",
     cfg.seed, cfg.body, cfg.skin, cfg.hairStyle, cfg.hair,
-    cfg.eyes, cfg.brows, cfg.nose, cfg.mouth, cfg.freckles, cfg.cheeks,
     cfg.top, cfg.topColor, cfg.bottom, cfg.bottomColor,
-    cfg.hat, cfg.hatColor, cfg.glasses, cfg.scarf, cfg.scarfColor, cfg.bag, cfg.bagColor,
-    pose, idle,
+    cfg.hat, cfg.hatColor, cfg.scarf, cfg.scarfColor, cfg.bag, cfg.bagColor,
+    cfg.eyes, cfg.mouth, pose, idle,
   ].join("|");
 }
 
@@ -141,82 +120,80 @@ function paintCharacterCanvas(cfg, pose, idle) {
   };
   const g = garmentOf(cfg.top);
   const dress = cfg.top === "dress";
-  const shorts = cfg.bottom === "shorts" && !dress;
   const skirt = cfg.bottom === "skirt" && !dress;
-  const legColor = dress || shorts ? skin : skirt ? shade(bottom, -20) : bottom;
+  const shorts = cfg.bottom === "shorts" && !dress;
+  const legColor = dress || shorts ? skin : skirt ? shade(bottom, -15) : bottom;
+  const outline = pose === "sit" ? pathSitOutline(m) : pathStandOutline(m);
   const w = m0.w;
   const h = m0.h;
+  const glaze = { layers: 7, alpha: 0.085, roughness: 3.5, bloom: false };
+  const pants = shade(legColor, -14);
+  const topDeep = shade(top, -10);
 
   return bake(characterKey(cfg, pose, usedIdle), w, h, (ctx) => {
-    const legs = pose === "sit" ? pathSitLegs(m) : pathStandLegs(m);
-    paintWash(ctx, legs, legColor, cfg.seed + 1, { layers: 12, alpha: 0.095, roughness: 5 });
+    paintOpaqueBase(ctx, outline, colors.paper, 1);
+    ctx.save();
+    outline(ctx);
+    ctx.clip("evenodd");
+    paintSolid(ctx, outline, mix(top, legColor, 0.42), 1);
+
+    if (pose === "sit") {
+      paintSolid(ctx, pathSitShins(m), pants, 1);
+      paintSolid(ctx, pathSitThighs(m), pants, 1);
+      paintSolid(ctx, pathSitLap(m), shade(pants, 6), 1);
+    } else {
+      paintSolid(ctx, pathStandLegs(m), legColor, 1);
+    }
     for (const foot of [m.feet.L, m.feet.R]) {
-      paintWash(
+      paintSolid(
         ctx,
         (c) => {
           c.beginPath();
-          c.ellipse(foot[0], foot[1] - 6, 17, 9.5, 0, 0, Math.PI * 2);
+          c.ellipse(foot[0], foot[1] - 4, 15, 7.5, 0, 0, Math.PI * 2);
         },
         colors.shoe,
-        cfg.seed + foot[0],
-        { layers: 8, alpha: 0.11 },
       );
     }
-    if (skirt) paintWash(ctx, pathSkirt(m), bottom, cfg.seed + 15, { layers: 11, alpha: 0.09 });
-    const torso = pose === "sit"
-      ? pathSitTorso(m, cfg.top, usedIdle)
-      : pathStandTorso(m, cfg.top);
-    paintWash(ctx, torso, top, cfg.seed + 2, { layers: 14, alpha: 0.095, roughness: 5.5, bloom: true });
-    paintWash(ctx, pathBackArm(m, g.sleeve), g.sleeve === "under" ? shade(top, -10) : top, cfg.seed + 31, { layers: 9, alpha: 0.09 });
-    paintWash(ctx, pathFrontArm(m, usedIdle, g.sleeve), top, cfg.seed + 44, { layers: 9, alpha: 0.09 });
-    if (cfg.scarf !== "none") {
-      paintWash(ctx, pathScarf(m, cfg.scarf), colors.scarf, cfg.seed + 50, { layers: 10, alpha: 0.1 });
+    if (skirt) paintSolid(ctx, pathSkirt(m), bottom);
+    const torso = pose === "sit" ? pathSitTorso(m, cfg.top, usedIdle) : pathStandTorso(m, cfg.top);
+    paintSolid(ctx, torso, top, 1);
+    if (g.sleeve !== "under") {
+      paintSolid(ctx, pathBackArm(m), topDeep, 1);
+      paintSolid(ctx, pathFrontArm(m, usedIdle), top, 1);
     }
-    paintWash(ctx, pathHead(m), skin, cfg.seed + 3, { layers: 13, alpha: 0.09, bloom: true });
-    paintWash(ctx, pathHair(cfg.hairStyle, m), hair, cfg.seed + 4, { layers: 11, alpha: 0.1 });
-    if (cfg.hat !== "none") {
-      paintWash(ctx, pathHat(cfg.hat, m), colors.hat, cfg.seed + 51, { layers: 10, alpha: 0.1 });
-    }
-    if (cfg.bag === "tote") {
+    if (cfg.scarf !== "none") paintSolid(ctx, pathScarf(m, cfg.scarf), colors.scarf);
+    paintSolid(ctx, pathNeck(m), skin, 1);
+    paintSolid(ctx, pathHead(m), skin, 1);
+    paintSolid(ctx, pathHair(cfg.hairStyle, m), hair, 1);
+    if (cfg.hat !== "none") paintSolid(ctx, pathHat(cfg.hat, m), colors.hat, 1);
+
+    paintWash(ctx, pathHead(m), skin, cfg.seed + 3, glaze);
+    paintWash(ctx, torso, top, cfg.seed + 2, glaze);
+    if (pose === "sit") {
+      paintWash(ctx, pathSitThighs(m), pants, cfg.seed + 6, glaze);
       paintWash(
         ctx,
         (c) => {
-          const x = m.cx - m.shoulderHalf - 34;
-          const y = m.hipY - 8;
+          const { cx, seatY, shoulderHalf } = m;
           c.beginPath();
-          c.moveTo(x, y);
-          c.quadraticCurveTo(x - 5, y + 28, x + 3, y + 52);
-          c.quadraticCurveTo(x + 20, y + 60, x + 40, y + 50);
-          c.quadraticCurveTo(x + 46, y + 24, x + 38, y + 2);
-          c.quadraticCurveTo(x + 18, y - 6, x, y);
+          c.moveTo(cx - shoulderHalf * 0.5, seatY + 2);
+          c.quadraticCurveTo(cx, seatY + 8, cx + shoulderHalf * 0.55, seatY + 2);
+          c.lineTo(cx + shoulderHalf * 0.45, seatY + 12);
+          c.quadraticCurveTo(cx, seatY + 16, cx - shoulderHalf * 0.4, seatY + 12);
           c.closePath();
         },
-        colors.bag,
-        cfg.seed + 52,
-        { layers: 9, alpha: 0.1 },
+        shade(colors.ink, 40),
+        cfg.seed + 8,
+        { layers: 4, alpha: 0.06, roughness: 2, bloom: false },
       );
+    } else {
+      paintWash(ctx, pathStandLegs(m), shade(legColor, -8), cfg.seed + 6, glaze);
     }
-    const faceCfg = { ...cfg, idle: usedIdle };
-    drawFaceMarks(ctx, faceCfg, m, colors.ink);
-    if (usedIdle === "read") {
-      const hx = m.frontArm.hand[0];
-      const hy = m.frontArm.hand[1];
-      paintWash(
-        ctx,
-        (c) => {
-          c.beginPath();
-          c.moveTo(hx, hy);
-          c.lineTo(hx + 30, hy + 3);
-          c.lineTo(hx + 26, hy + 22);
-          c.lineTo(hx - 2, hy + 18);
-          c.closePath();
-        },
-        colors.paper,
-        cfg.seed + 60,
-        { layers: 7, alpha: 0.12 },
-      );
-    }
-    brokenContour(ctx, pathSilhouette(m), cfg.seed + 90, colors.ink, 1.85);
+
+    ctx.restore();
+
+    drawFaceMarks(ctx, { ...cfg, idle: usedIdle }, m, skin);
+    outlineInk(ctx, outline, cfg.seed + 90, colors.ink, 1.55);
   }, { paper: false, grain: true });
 }
 

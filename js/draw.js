@@ -122,7 +122,7 @@ export function paintTree(ctx, colors, x, ground, sc, seed) {
       c.beginPath();
       c.ellipse(x + cr[0] * sc, ground + cr[1] * sc, cr[2] * sc, cr[3] * sc, 0, 0, Math.PI * 2);
     };
-    paintWash(ctx, draw, cr[4], seed + 20 + i, { layers: 13, alpha: 0.08, roughness: 7, bloom: true });
+    paintWash(ctx, draw, cr[4], seed + 20 + i, { layers: 11, alpha: 0.075, roughness: 5, bloom: false });
   });
   ctx.strokeStyle = mix(colors.ink, colors.moss, 0.4);
   ctx.globalAlpha = 0.35;
@@ -199,33 +199,56 @@ export function paintBench(ctx, colors, layout) {
 }
 
 export function paintGroundBand(ctx, w, groundY, h, colors, seed) {
-  const draw = (c) => {
+  const band = (c) => {
     c.beginPath();
-    c.moveTo(-20, groundY - 40);
-    c.quadraticCurveTo(w * 0.35, groundY - 58, w * 0.7, groundY - 36);
-    c.quadraticCurveTo(w + 30, groundY - 28, w + 20, groundY + 8);
-    c.lineTo(w + 20, h);
-    c.lineTo(-20, h);
+    c.moveTo(-12, groundY + 6);
+    c.quadraticCurveTo(w * 0.28, groundY - 14, w * 0.58, groundY - 4);
+    c.quadraticCurveTo(w * 0.88, groundY - 10, w + 16, groundY + 2);
+    c.lineTo(w + 16, h + 8);
+    c.lineTo(-12, h + 8);
     c.closePath();
   };
-  paintWash(ctx, draw, colors.moss, seed, { layers: 14, alpha: 0.08, roughness: 9, bloom: true });
-  liftHighlights(ctx, (c) => {
-    c.rect(0, groundY, w, 24);
-  }, seed + 3, 0.15);
-  const path = (c) => {
-    c.beginPath();
-    c.moveTo(-20, groundY - 30);
-    c.quadraticCurveTo(w * 0.3, groundY - 44, w * 0.55, groundY - 28);
-    c.quadraticCurveTo(w * 0.85, groundY - 18, w + 20, groundY - 36);
-    c.lineTo(w + 20, groundY + 42);
-    c.quadraticCurveTo(w * 0.4, groundY + 28, -20, groundY + 38);
-    c.closePath();
-  };
-  paintWash(ctx, path, shade(colors.rust, 34), seed + 8, { layers: 10, alpha: 0.07 });
+  paintWash(ctx, band, colors.moss, seed, { layers: 12, alpha: 0.085, roughness: 5, bloom: false });
+  ctx.save();
+  ctx.strokeStyle = mix(colors.ink, colors.moss, 0.55);
+  ctx.globalAlpha = 0.28;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-12, groundY + 4);
+  ctx.quadraticCurveTo(w * 0.3, groundY - 12, w * 0.55, groundY - 2);
+  ctx.quadraticCurveTo(w * 0.86, groundY - 8, w + 16, groundY);
+  ctx.stroke();
+  ctx.restore();
+  paintWash(
+    ctx,
+    (c) => {
+      c.beginPath();
+      c.moveTo(-12, groundY + 10);
+      c.quadraticCurveTo(w * 0.45, groundY + 22, w + 16, groundY + 14);
+      c.lineTo(w + 16, groundY + 38);
+      c.quadraticCurveTo(w * 0.4, groundY + 28, -12, groundY + 32);
+      c.closePath();
+    },
+    shade(colors.rust, 20),
+    seed + 2,
+    { layers: 7, alpha: 0.06, roughness: 4, bloom: false },
+  );
 }
 
 export function paintSky(ctx, w, h, groundY, colors, seed) {
-  skyWash(ctx, w, h, mix(colors.paper, colors.dusk, 0.55), colors.dusk, seed);
+  const top = mix(colors.paper, colors.dusk, 0.55);
+  skyWash(ctx, w, h, top, colors.dusk, seed);
+  const rng = mulberry32(seed + 80);
+  paintWash(
+    ctx,
+    (c) => {
+      c.beginPath();
+      c.ellipse(w * (0.32 + rng() * 0.12), h * 0.18, 48, 32, 0, 0, Math.PI * 2);
+    },
+    mix(top, colors.paper, 0.35),
+    seed + 3,
+    { layers: 6, alpha: 0.04, roughness: 4, bloom: false },
+  );
   const sunx = w * 0.74;
   const suny = h * 0.15;
   paintWash(
@@ -236,12 +259,12 @@ export function paintSky(ctx, w, h, groundY, colors, seed) {
     },
     shade(colors.rust, 48),
     seed + 4,
-    { layers: 12, alpha: 0.09, bloom: true },
+    { layers: 10, alpha: 0.085, bloom: false },
   );
   liftHighlights(ctx, (c) => {
     c.beginPath();
     c.ellipse(sunx + 8, suny + 10, 26, 18, 0, 0, Math.PI * 2);
-  }, seed + 5, 0.4);
+  }, seed + 5, 0.35);
 }
 
 export function canvasToElement(canvas, className) {

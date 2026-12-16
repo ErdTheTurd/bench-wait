@@ -243,72 +243,49 @@ export function liftHighlights(ctx, drawPath, seed, amount = 0.35) {
   ctx.restore();
 }
 
-/** Broken ink contour along a path callback. */
-export function brokenContour(ctx, drawPath, seed, color = "#2f2a24", width = 2) {
+/** Opaque paper knock-out so background never shows through the figure. */
+export function paintSolid(ctx, drawPath, color, alpha = 0.97) {
+  const [r, g, b] = hexRgb(color);
+  ctx.save();
+  drawPath(ctx);
+  ctx.fillStyle = `rgba(${r},${g},${b},${alpha})`;
+  ctx.fill("evenodd");
+  ctx.restore();
+}
+
+export function paintOpaqueBase(ctx, drawPath, paper = "#f4ecd9", alpha = 0.98) {
+  const [r, g, b] = hexRgb(paper);
+  ctx.save();
+  drawPath(ctx);
+  ctx.fillStyle = `rgba(${r},${g},${b},${alpha})`;
+  ctx.fill("evenodd");
+  ctx.restore();
+}
+
+/** Broken ink that follows the path edge (dashed strokes), not interior scribbles. */
+export function outlineInk(ctx, drawPath, seed, color = "#2f2a24", width = 1.75) {
   const rng = mulberry32(seed + 77);
-  const w = ctx.canvas.width;
-  const h = ctx.canvas.height;
-  const off = document.createElement("canvas");
-  off.width = w;
-  off.height = h;
-  const octx = off.getContext("2d");
-  drawPath(octx);
-  const data = octx.getImageData(0, 0, w, h).data;
-  const pts = [];
-  for (let y = 1; y < h - 1; y += 2) {
-    for (let x = 1; x < w - 1; x += 2) {
-      const i = (y * w + x) * 4 + 3;
-      if (data[i] < 20) continue;
-      const iL = (y * w + x - 1) * 4 + 3;
-      const iR = (y * w + x + 1) * 4 + 3;
-      const iU = ((y - 1) * w + x) * 4 + 3;
-      const iD = ((y + 1) * w + x) * 4 + 3;
-      if (data[iL] < 20 || data[iR] < 20 || data[iU] < 20 || data[iD] < 20) {
-        pts.push([x, y]);
-      }
-    }
-  }
-  if (pts.length < 4) {
-    ctx.save();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.globalAlpha = 0.75;
-    drawPath(ctx);
-    ctx.stroke();
-    ctx.restore();
-    return;
-  }
-  pts.sort((a, b) => Math.atan2(a[1] - h / 2, a[0] - w / 2) - Math.atan2(b[1] - h / 2, b[0] - w / 2));
   ctx.save();
   ctx.strokeStyle = color;
-  ctx.lineWidth = width;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  let drawing = rng() > 0.3;
-  ctx.beginPath();
-  for (let i = 0; i < pts.length; i += 1) {
-    if (rng() < 0.08) {
-      if (drawing) {
-        ctx.stroke();
-        ctx.beginPath();
-      }
-      drawing = rng() > 0.25;
-      continue;
-    }
-    const [px, py] = pts[i];
-    const jx = px + (rng() - 0.5) * 1.2;
-    const jy = py + (rng() - 0.5) * 1.2;
-    if (!drawing) {
-      ctx.moveTo(jx, jy);
-      drawing = true;
-    } else {
-      ctx.lineTo(jx, jy);
-    }
-  }
-  if (drawing) ctx.stroke();
+  ctx.lineWidth = width;
+  ctx.globalAlpha = 0.9;
+  ctx.setLineDash([9 + rng() * 7, 5 + rng() * 5, 4, 7 + rng() * 5]);
+  ctx.lineDashOffset = rng() * 12;
+  drawPath(ctx);
+  ctx.stroke();
+  ctx.globalAlpha = 0.42;
+  ctx.lineWidth = width * 0.85;
+  ctx.setLineDash([5, 8, 12, 6]);
+  ctx.lineDashOffset = rng() * 18 + 6;
+  drawPath(ctx);
+  ctx.stroke();
   ctx.restore();
+}
+
+export function brokenContour(ctx, drawPath, seed, color = "#2f2a24", width = 2) {
+  outlineInk(ctx, drawPath, seed, color, width);
 }
 
 export function bake(key, w, h, paintFn, { paper = true, grain = true } = {}) {
@@ -362,27 +339,7 @@ export function skyWash(ctx, w, h, topColor, bottomColor, seed) {
   grad.addColorStop(1, bottomColor);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
-  for (let i = 0; i < 9; i += 1) {
-    const bx = rng() * w;
-    const by = rng() * h * 0.65;
-    const brx = 80 + rng() * 160;
-    const bry = 50 + rng() * 100;
-    const t = rng();
-    const r = Math.round(r1 * (1 - t) + r2 * t);
-    const g = Math.round(g1 * (1 - t) + g2 * t);
-    const b = Math.round(b1 * (1 - t) + b2 * t);
-    paintWash(
-      ctx,
-      (c) => {
-        c.beginPath();
-        c.ellipse(bx, by, brx, bry, rng() * Math.PI, 0, Math.PI * 2);
-      },
-      `rgb(${r},${g},${b})`,
-      seed + i * 17,
-      { layers: 10, alpha: 0.07, roughness: 8, edgeDarken: 0.2, bloom: true },
-    );
-  }
-  liftHighlights(ctx, (c) => c.rect(0, 0, w, h * 0.4), seed + 5, 0.12);
+  liftHighlights(ctx, (c) => c.rect(0, 0, w, h * 0.32), seed + 5, 0.06);
 }
 
 export function clearPaintCache() {
