@@ -1,7 +1,7 @@
 import { loadGame, saveGame } from "./storage.js";
 import { mountCreator } from "./creator.js";
 import { mountBench } from "./bench.js";
-import { setSound } from "./audio.js";
+import { setSound, paperTap } from "./audio.js";
 import { el } from "./util.js";
 
 const state = {
@@ -88,6 +88,10 @@ if (state.sound) {
   };
   window.addEventListener("pointerdown", arm);
 }
+
+document.addEventListener("pointerdown", (event) => {
+  if (event.target.closest("button")) paperTap();
+});
 
 window.requestAnimationFrame(frame);
 show(state.sitting ? "bench" : "creator");

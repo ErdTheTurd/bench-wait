@@ -105,3 +105,24 @@ export async function setSound(on) {
 export function soundEnabled() {
   return enabled;
 }
+
+export function paperTap() {
+  if (!enabled || !ctx || !master) return;
+  const frames = Math.floor(ctx.sampleRate * 0.045);
+  const buffer = ctx.createBuffer(1, frames, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < frames; i += 1) {
+    data[i] = (Math.random() * 2 - 1) * (1 - i / frames) * (1 - i / frames);
+  }
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  const filter = ctx.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.frequency.value = 900;
+  const gain = ctx.createGain();
+  gain.gain.value = 0.22;
+  src.connect(filter);
+  filter.connect(gain);
+  gain.connect(master);
+  src.start();
+}

@@ -108,9 +108,9 @@ export function mountCreator(host, state, hooks) {
   }
 
   const shape = addChoices("body", "Shape");
-  const skin = addSwatches("skin", "Skin", 6, "skins");
+  const skin = addSwatches("skin", "Skin", colors.skins.length, "skins");
   const hair = addChoices("hairStyle", "Hair");
-  const hairColors = addSwatches("hair", "Hair color", 7, "hairs");
+  const hairColors = addSwatches("hair", "Hair color", colors.hairs.length, "hairs");
   const face = el("fieldset");
   face.append(el("legend", { text: "Face" }));
   for (const [key, legend] of [["eyes", "Eyes"], ["brows", "Brows"], ["nose", "Nose"], ["mouth", "Mouth"]]) {
@@ -138,18 +138,18 @@ export function mountCreator(host, state, hooks) {
   face.append(toggles);
 
   const top = addChoices("top", "Top");
-  const topColors = addSwatches("topColor", "Top color", 8, "cloths");
+  const topColors = addSwatches("topColor", "Top color", colors.cloths.length, "cloths");
   const bottom = addChoices("bottom", "Bottom");
   const dressNote = el("p", { class: "quiet", text: "The dress covers the legs." });
   dressNote.hidden = character.top !== "dress";
-  const bottomColors = addSwatches("bottomColor", "Bottom color", 8, "cloths");
+  const bottomColors = addSwatches("bottomColor", "Bottom color", colors.cloths.length, "cloths");
   const hat = addChoices("hat", "Hat");
-  const hatColors = addSwatches("hatColor", "Hat color", 8, "cloths");
+  const hatColors = addSwatches("hatColor", "Hat color", colors.cloths.length, "cloths");
   const glasses = addChoices("glasses", "Glasses");
   const scarf = addChoices("scarf", "Scarf");
-  const scarfColors = addSwatches("scarfColor", "Scarf color", 8, "cloths");
+  const scarfColors = addSwatches("scarfColor", "Scarf color", colors.cloths.length, "cloths");
   const bag = addChoices("bag", "Bag");
-  const bagColors = addSwatches("bagColor", "Bag color", 8, "cloths");
+  const bagColors = addSwatches("bagColor", "Bag color", colors.cloths.length, "cloths");
   hatColors.hidden = character.hat === "none";
   scarfColors.hidden = character.scarf === "none";
   bagColors.hidden = character.bag === "none";
@@ -162,8 +162,8 @@ export function mountCreator(host, state, hooks) {
     hooks.remember();
   });
 
-  const shuffle = el("button", { type: "button", class: "texty", text: "Try another" });
-  const sit = el("button", { type: "submit", class: "solid sit", text: state.totalMs > 0 ? "Sit down again" : "Sit down" });
+  const shuffle = el("button", { type: "button", class: "texty", text: "shuffle" });
+  const sit = el("button", { type: "submit", class: "solid sit", text: state.totalMs > 0 ? "sit again" : "sit" });
   shuffle.addEventListener("click", () => {
     character = shuffleCharacter(character);
     nameInput.value = character.name;
@@ -183,16 +183,16 @@ export function mountCreator(host, state, hooks) {
   );
 
   const mast = el("header", { class: "mast" },
-    el("p", { class: "eyebrow", text: "a quiet game" }),
+    el("p", { class: "eyebrow", text: "field notes" }),
     el("h1", { text: "Bench Wait" }),
-    el("p", { class: "lede", text: "Draw who is sitting, then wait with the others." }),
+    el("p", { class: "lede", text: "Who is sitting." }),
   );
   if (state.totalMs > 0) {
-    mast.append(el("p", { class: "quiet", text: `You have waited ${formatTotal(state.totalMs)} on this bench, altogether.` }));
+    mast.append(el("p", { class: "quiet", text: `Waited ${formatTotal(state.totalMs)} here, altogether.` }));
   }
 
-  const layout = el("div", { class: "creator" },
-    el("div", { class: "preview-col" }, preview, el("p", { class: "quiet caption", text: "They keep this shape on this device." })),
+  const layout = el("div", { class: "sketchbook" },
+    el("div", { class: "preview-col" }, preview, el("p", { class: "quiet caption", text: "Kept in this sketchbook." })),
     form,
   );
   host.append(mast, layout);

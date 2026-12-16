@@ -101,23 +101,24 @@ export function defaultCharacter() {
     freckles: true,
     cheeks: true,
     top: "coat",
-    topColor: 4,
+    topColor: 0,
     bottom: "trousers",
-    bottomColor: 7,
+    bottomColor: 3,
     hat: "none",
     hatColor: 1,
     glasses: "round",
     scarf: "wrap",
-    scarfColor: 3,
+    scarfColor: 2,
     bag: "tote",
-    bagColor: 2,
+    bagColor: 1,
   };
 }
 
 function clampIndex(value, max, fallback) {
   const n = Number(value);
-  if (!Number.isInteger(n) || n < 0 || n >= max) return fallback;
-  return n;
+  if (!Number.isFinite(n)) return fallback;
+  const i = Math.floor(Math.abs(n));
+  return i % max;
 }
 
 export function sanitize(input) {
@@ -128,13 +129,13 @@ export function sanitize(input) {
     const allowed = OPTIONS[key].map(([value]) => value);
     if (!allowed.includes(next[key])) next[key] = base[key];
   }
-  next.skin = clampIndex(next.skin, 6, base.skin);
-  next.hair = clampIndex(next.hair, 7, base.hair);
-  next.topColor = clampIndex(next.topColor, 8, base.topColor);
-  next.bottomColor = clampIndex(next.bottomColor, 8, base.bottomColor);
-  next.hatColor = clampIndex(next.hatColor, 8, base.hatColor);
-  next.scarfColor = clampIndex(next.scarfColor, 8, base.scarfColor);
-  next.bagColor = clampIndex(next.bagColor, 8, base.bagColor);
+  next.skin = clampIndex(next.skin, 5, base.skin);
+  next.hair = clampIndex(next.hair, 5, base.hair);
+  next.topColor = clampIndex(next.topColor, 5, base.topColor);
+  next.bottomColor = clampIndex(next.bottomColor, 5, base.bottomColor);
+  next.hatColor = clampIndex(next.hatColor, 5, base.hatColor);
+  next.scarfColor = clampIndex(next.scarfColor, 5, base.scarfColor);
+  next.bagColor = clampIndex(next.bagColor, 5, base.bagColor);
   next.freckles = Boolean(next.freckles);
   next.cheeks = Boolean(next.cheeks);
   next.seed = Number.isFinite(Number(next.seed)) ? Number(next.seed) >>> 0 : base.seed;
@@ -148,13 +149,13 @@ export function randomCharacter(rng = Math.random) {
   next.seed = Math.floor(rng() * 1e9) >>> 0;
   next.name = "";
   for (const key of ENUM_KEYS) next[key] = choice(OPTIONS[key]);
-  next.skin = Math.floor(rng() * 6);
-  next.hair = Math.floor(rng() * 7);
-  next.topColor = Math.floor(rng() * 8);
-  next.bottomColor = Math.floor(rng() * 8);
-  next.hatColor = Math.floor(rng() * 8);
-  next.scarfColor = Math.floor(rng() * 8);
-  next.bagColor = Math.floor(rng() * 8);
+  next.skin = Math.floor(rng() * 5);
+  next.hair = Math.floor(rng() * 5);
+  next.topColor = Math.floor(rng() * 5);
+  next.bottomColor = Math.floor(rng() * 5);
+  next.hatColor = Math.floor(rng() * 5);
+  next.scarfColor = Math.floor(rng() * 5);
+  next.bagColor = Math.floor(rng() * 5);
   next.freckles = rng() > 0.55;
   next.cheeks = rng() > 0.25;
   return sanitize(next);
@@ -175,20 +176,20 @@ export const REGULARS = [
   cast({
     seed: 101, name: "Mara", body: "average", skin: 1, hairStyle: "bob", hair: 1,
     eyes: "almond", brows: "soft", nose: "button", mouth: "small", cheeks: true,
-    top: "sweater", topColor: 1, bottom: "skirt", bottomColor: 7, hat: "beret",
-    hatColor: 6, scarf: "wrap", scarfColor: 3, bag: "tote", bagColor: 2, glasses: "none",
+    top: "sweater", topColor: 1, bottom: "skirt", bottomColor: 2, hat: "beret",
+    hatColor: 3, scarf: "wrap", scarfColor: 2, bag: "tote", bagColor: 0, glasses: "none",
   }),
   cast({
     seed: 202, name: "Idris", body: "slim", skin: 4, hairStyle: "crop", hair: 0,
     eyes: "sleepy", brows: "straight", nose: "long", mouth: "wry", cheeks: false,
-    top: "coat", topColor: 4, bottom: "trousers", bottomColor: 7, hat: "none",
-    glasses: "round", scarf: "none", bag: "satchel", bagColor: 0,
+    top: "coat", topColor: 3, bottom: "trousers", bottomColor: 0, hat: "none",
+    glasses: "round", scarf: "none", bag: "satchel", bagColor: 1,
   }),
   cast({
     seed: 303, name: "Nia", body: "soft", skin: 3, hairStyle: "curls", hair: 6,
     eyes: "wide", brows: "arched", nose: "button", mouth: "smile", cheeks: true, freckles: true,
-    top: "jacket", topColor: 2, bottom: "trousers", bottomColor: 4, hat: "cap", hatColor: 1,
-    glasses: "none", scarf: "none", bag: "backpack", bagColor: 6,
+    top: "jacket", topColor: 2, bottom: "trousers", bottomColor: 0, hat: "cap", hatColor: 3,
+    glasses: "none", scarf: "none", bag: "backpack", bagColor: 1,
   }),
   cast({
     seed: 404, name: "Jun", body: "slim", skin: 2, hairStyle: "side", hair: 2,

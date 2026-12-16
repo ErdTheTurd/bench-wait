@@ -292,31 +292,32 @@ function hairFront(p, style, rx, ry, color, line) {
       Q ${rx * 0.35} ${-ry * 0.48} ${rx * 0.98} ${-6}
       Q ${rx * 0.7} ${2} ${rx * 0.25} ${-2}
       Q ${-rx * 0.1} ${8} ${-rx * 0.62} ${1}
-      Q ${-rx * 1.02} ${-2} ${-rx * 0.95} ${-8} Z`, color, 1.8, line);
+      Q ${-rx * 1.02} ${-2} ${-rx * 0.95} ${-8} Z`, color, 0);
   } else if (style === "side") {
     p.shape(`M ${-rx * 0.2} ${-ry * 0.7}
       Q ${rx * 0.45} ${-ry * 0.85} ${rx * 0.9} ${-ry * 0.2}
       Q ${rx * 1.05} ${ry * 0.15} ${rx * 0.4} ${ry * 0.05}
       Q ${rx * 0.15} ${-ry * 0.15} ${-rx * 0.15} ${-ry * 0.35}
-      Q ${-rx * 0.35} ${-ry * 0.6} ${-rx * 0.2} ${-ry * 0.7} Z`, color, 1.7, line);
+      Q ${-rx * 0.35} ${-ry * 0.6} ${-rx * 0.2} ${-ry * 0.7} Z`, color, 0);
   } else if (style === "bun") {
-    p.shape(blob(0, -ry * 0.22, rx * 0.98, ry * 0.42, 21, 7), color, 1.7, line);
+    p.shape(blob(0, -ry * 0.22, rx * 0.98, ry * 0.42, 21, 7), color, 0);
   } else if (style === "waves") {
     p.shape(`M ${-rx - 4} ${-6}
       C ${-rx - 10} ${ry * 0.9}, ${-rx * 0.2} ${ry * 1.7}, ${-rx * 0.15} ${ry * 2.05}
       C ${-rx * 0.55} ${ry * 1.2}, ${-rx * 0.7} ${ry * 0.2}, ${-rx * 0.4} ${-4}
-      Q ${-rx * 0.9} ${-ry * 0.4} ${-rx - 4} ${-6} Z`, color, 1.7, line);
+      Q ${-rx * 0.9} ${-ry * 0.4} ${-rx - 4} ${-6} Z`, color, 0);
     p.shape(`M ${rx + 2} ${-10}
       C ${rx + 12} ${ry * 0.7}, ${rx * 0.35} ${ry * 1.85}, ${rx * 0.2} ${ry * 2.15}
       C ${rx * 0.7} ${ry * 1.35}, ${rx * 0.55} ${ry * 0.25}, ${rx * 0.35} ${-2}
-      Q ${rx * 0.8} ${-ry * 0.45} ${rx + 2} ${-10} Z`, color, 1.7, line);
+      Q ${rx * 0.8} ${-ry * 0.45} ${rx + 2} ${-10} Z`, color, 0);
     p.ink(`M ${-rx * 0.1} ${-ry * 0.85} Q ${rx * 0.15} ${-ry * 0.2} ${rx * 0.05} ${ry * 0.2}`, 1.3, 0.35, line);
   }
   if (style === "curls") {
-    p.shape(blob(0, -ry * 0.48, rx * 0.9, ry * 0.42, 33, 7), color, 1.6, line);
+    p.shape(blob(0, -ry * 0.48, rx * 0.9, ry * 0.42, 33, 7), color, 0);
     [[-rx * 0.78, -ry * 0.72], [rx * 0.74, -ry * 0.7], [0, -ry * 0.98], [-rx * 0.98, -ry * 0.22], [rx * 0.96, -ry * 0.16]].forEach((spot, i) => {
-      p.shape(blob(spot[0], spot[1], rx * 0.3, rx * 0.27, 34 + i, 6), color, 1.5, line);
+      p.shape(blob(spot[0], spot[1], rx * 0.3, rx * 0.27, 34 + i, 6), color, 0);
     });
+    p.ink(`M ${-rx * 0.5} ${-ry * 0.7} Q 0 ${-ry * 1.05} ${rx * 0.55} ${-ry * 0.62}`, 1.2, 0.4, line);
   }
   if (style === "bob" || style === "waves" || style === "crop") {
     p.ink(`M ${-rx * 0.6} ${-ry * 0.35} Q ${-rx * 0.1} ${-ry * 0.05} ${rx * 0.15} ${-ry * 0.4}`, 1.3, 0.28, line);
@@ -334,7 +335,6 @@ function earPath(x, y, flip) {
 function drawFace(p, cfg, m, colors) {
   const { eyes, brows, nose, mouth, freckles, cheeks } = cfg;
   const skinLine = colors.skinLine;
-  const paper = colors.paper;
   const ink = colors.ink;
   const pairs = [[-16, -3], [14, -5]];
   if (cheeks) {
@@ -345,18 +345,18 @@ function drawFace(p, cfg, m, colors) {
     pairs.forEach((pt, i) => {
       const [x, y] = pt;
       if (eyes === "sleepy") {
-        p.ink(`M ${x - 12} ${y + 2} Q ${x} ${y - 7} ${x + 13} ${y + 1}`, 2.5, 0.95);
-        p.ink(`M ${x - 8} ${y + 3} Q ${x + 1} ${y + 7} ${x + 10} ${y + 2}`, 1.6, 0.7);
-        p.dot(x + (i ? -1 : 1), y + 1.5, 2.2, ink);
+        p.ink(`M ${x - 11} ${y + 1} Q ${x - 1} ${y - 6} ${x + 12} ${y + 2}`, 2.2, 0.9);
+        p.dot(x + (i ? -1 : 1), y + 1.2, 1.7, ink);
       } else if (eyes === "almond") {
-        p.shape(`M ${x - 13} ${y + 1} Q ${x} ${y - 9} ${x + 13} ${y} Q ${x + 1} ${y + 7} ${x - 13} ${y + 1} Z`, paper, 1.8, skinLine);
-        p.dot(x + (i ? -1.5 : 1), y + 0.5, 2.5, ink);
+        p.ink(`M ${x - 11} ${y + 1} Q ${x} ${y - 7} ${x + 12} ${y}`, 2.1, 0.9);
+        p.ink(`M ${x - 9} ${y + 2} Q ${x + 1} ${y + 6} ${x + 11} ${y + 1}`, 1.3, 0.55);
+        p.dot(x + (i ? -1 : 1.2), y + 0.6, 2.1, ink);
       } else if (eyes === "wide") {
-        p.shape(wireOval(x, y, 9.5, 8.2, cfg.seed + i + 3), paper, 1.9, skinLine);
-        p.dot(x, y + 1, 3.2, ink);
+        p.ink(`M ${x - 8} ${y} Q ${x} ${y - 9} ${x + 9} ${y + 1} Q ${x} ${y + 8} ${x - 8} ${y}`, 1.8, 0.85);
+        p.dot(x + (i ? 0.4 : -0.6), y + 0.8, 2.6, ink);
       } else {
-        p.shape(wireOval(x, y, 8.2, 7.4, cfg.seed + i + 5), paper, 1.9, skinLine);
-        p.dot(x + (i ? 1 : -1), y + 0.4, 2.7, ink);
+        p.ink(`M ${x - 7} ${y} Q ${x - 1} ${y - 7} ${x + 7} ${y + 0.5} Q ${x} ${y + 6.5} ${x - 7} ${y}`, 1.7, 0.85);
+        p.dot(x + (i ? 1 : -1), y + 0.5, 2.2, ink);
       }
     });
   } else {
@@ -532,11 +532,11 @@ function drawHead(fills, lines, cfg, m, colors, idle) {
 
   if (cfg.hairStyle === "curls") {
     [[0, -ry * 0.35, 0.55], [-rx * 0.45, -ry * 0.55, 0.32], [rx * 0.4, -ry * 0.5, 0.3]].forEach((c, i) => {
-      p.shape(blob(c[0], c[1], rx * c[2], rx * c[2] * 0.9, 70 + i, 6), colors.hair, 1.5, hairLine);
+      p.shape(blob(c[0], c[1], rx * c[2], rx * c[2] * 0.9, 70 + i, 6), colors.hair, 0);
     });
   } else {
     const back = hairBackPath(cfg.hairStyle, rx, ry);
-    if (back) p.shape(back, colors.hair, 1.8, hairLine);
+    if (back) p.shape(back, colors.hair, 0);
   }
   if (showEars) {
     p.shape(earPath(-rx + 2, 4, false), colors.skin, 1.7, colors.skinLine);
@@ -547,7 +547,7 @@ function drawHead(fills, lines, cfg, m, colors, idle) {
   p.shape(blob(1, 3, rx, ry, cfg.seed + 2, 9), colors.skin, 2.1, colors.skinLine);
   if (showBangs) hairFront(p, cfg.hairStyle, rx, ry, colors.hair, hairLine);
   else if (cfg.hairStyle !== "bald" && cfg.hairStyle !== "curls") {
-    p.shape(blob(0, -ry * 0.25, rx * 0.98, ry * 0.5, cfg.seed + 19, 7), colors.hair, 1.6, hairLine);
+    p.shape(blob(0, -ry * 0.25, rx * 0.98, ry * 0.5, cfg.seed + 19, 7), colors.hair, 0);
   } else if (cfg.hairStyle === "curls") {
     hairFront(p, "curls", rx, ry, colors.hair, hairLine);
   }

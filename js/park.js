@@ -57,6 +57,21 @@ export function renderPark(layout) {
 
   drawPigeon(wash, ink, bench.x1 + 30, groundY - 8, 31, 1.15, false);
   drawPigeon(wash, ink, puddleX + 36, groundY - 4, 44, 0.95, true);
+  for (const delay of ["0s", "1.6s", "3.1s"]) {
+    const ring = svgEl("ellipse", {
+      cx: puddleX,
+      cy: groundY + 16,
+      rx: 16,
+      ry: 5,
+      class: "ripple",
+      fill: "none",
+      stroke: c.dusk,
+      "stroke-width": 1,
+      opacity: 0.45,
+    }, ink);
+    ring.style.animationDelay = delay;
+  }
+  drawWear(p, c, layout);
 
   const leafColors = [c.ochre, c.terra, c.leaf, c.ochreDeep];
   for (let i = 0; i < 7; i += 1) {
@@ -186,6 +201,33 @@ function drawSign(p, c, layout) {
     class: "sign-word",
   }, p.lines);
   text.textContent = "local";
+}
+
+function drawWear(p, c, layout) {
+  const { bench, hipY, groundY, w } = layout;
+  const seatY = hipY + 4;
+  p.wash(blob(bench.x1 + 90, seatY, 11, 4, 11, 5), c.paper, 0.95);
+  p.wash(blob((bench.x1 + bench.x2) / 2 + 30, seatY + 8, 16, 5, 12, 5), c.paper, 0.8);
+  p.ink(`M ${bench.x1 + 130} ${seatY + 2} q 6 -4 14 1 q 4 2 2 0`, 1.15, 0.5);
+  p.ink(`M ${bench.x1 - 30} ${groundY + 18} q 24 7 46 -3 q 18 8 34 0`, 1.2, 0.38);
+  p.ink(`M ${bench.x2 - 10} ${groundY + 24} q 16 -5 28 3 q 10 4 18 -1`, 1.05, 0.32);
+  const cup = bench.x1 - 18;
+  p.shape(`M ${cup} ${groundY - 8} l 5 -18 l 9 1 l 3 17 z`, c.paper, 1);
+  p.ink(`M ${cup + 1} ${groundY - 22} q 7 2 11 -1`, 1, 0.45);
+  p.shape(`M ${bench.x2 + 8} ${groundY - 2} l 18 -5 l 3 12 l -16 5 z`, c.paper, 0.9);
+  p.ink(`M ${bench.x2 + 14} ${groundY + 2} l 10 1 M ${bench.x2 + 13} ${groundY + 6} l 7 1`, 0.8, 0.4);
+  if (w > 1000) {
+    const tx = Math.min(w - 120, bench.x2 + 180);
+    p.shape(`M ${tx} ${hipY - 40} l 6 ${groundY - hipY + 36} l 5 -2 l -4 ${hipY - groundY - 30} z`, c.bark, 1.1);
+    p.shape(`M ${tx - 36} ${hipY - 168} l 78 -6 l 4 52 l -80 8 z`, c.paper2, 1.1);
+    p.ink(`M ${tx - 22} ${hipY - 150} l 48 -2 M ${tx - 20} ${hipY - 136} l 40 1 M ${tx - 18} ${hipY - 122} l 36 -1`, 0.9, 0.4);
+    const num = svgEl("text", {
+      x: tx + 4,
+      y: hipY - 132,
+      class: "sign-word",
+    }, p.lines);
+    num.textContent = "4";
+  }
 }
 
 function drawLamp(p, c, x, hipY, groundY) {
