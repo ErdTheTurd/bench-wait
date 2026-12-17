@@ -4,6 +4,12 @@ import { mountBench } from "./bench.js";
 import { setSound, paperTap } from "./audio.js";
 import { el } from "./util.js";
 import { paperGrain } from "./watercolor.js";
+import {
+  DEFAULT_ROOM,
+  normalizeRoomCode,
+  parseRoomFromUrl,
+  setRoomInUrl,
+} from "./room.js";
 
 function mountGrain() {
   const node = document.querySelector("#grain");
@@ -21,10 +27,15 @@ function mountGrain() {
   window.addEventListener("resize", paint);
 }
 
+const fromUrl = parseRoomFromUrl();
+const loaded = loadGame();
 const state = {
-  ...loadGame(),
+  ...loaded,
+  room: fromUrl || loaded.room || DEFAULT_ROOM,
   screen: "creator",
 };
+
+setRoomInUrl(state.room);
 
 let unmount = null;
 let onTick = null;
@@ -35,6 +46,8 @@ const hooks = {
     state.sitting = true;
     state.sessionMs = 0;
     state.hasCharacter = true;
+    state.room = normalizeRoomCode(state.room || DEFAULT_ROOM);
+    setRoomInUrl(state.room);
     saveGame(state);
     show("bench");
   },
@@ -45,6 +58,7 @@ const hooks = {
     show("creator");
   },
   remember() {
+    state.room = normalizeRoomCode(state.room || DEFAULT_ROOM);
     saveGame(state);
   },
   setTick(fn) {

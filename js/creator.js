@@ -3,11 +3,19 @@ import { palette } from "./palette.js";
 import { measure, renderCharacter } from "./character.js";
 import { renderSketch } from "./park.js";
 import { OPTIONS, shuffleCharacter, sanitize, defaultCharacter } from "./people.js";
+import {
+  DEFAULT_ROOM,
+  makeRoomCode,
+  normalizeRoomCode,
+  roomShareUrl,
+  setRoomInUrl,
+} from "./room.js";
 
 export function mountCreator(host, state, hooks) {
   const colors = palette();
   const buttons = [];
   let character = sanitize(state.character || defaultCharacter());
+  let room = normalizeRoomCode(state.room || DEFAULT_ROOM);
 
   const preview = el("div", { class: "preview" });
   const bench = el("div", { class: "preview-bench", "aria-hidden": "true" });
@@ -146,8 +154,77 @@ export function mountCreator(host, state, hooks) {
     event.preventDefault();
     character.name = nameInput.value;
     state.character = sanitize(character);
+    applyRoom(room);
     hooks.sit();
   });
+
+  const roomCode = el("p", { class: "room-code", text: room });
+  const roomNote = el("p", { class: "quiet room-note", text: roomHint(room) });
+  const joinInput = el("input", {
+    class: "room-input",
+    type: "text",
+    maxlength: "5",
+    autocomplete: "off",
+    spellcheck: "false",
+    placeholder: "code",
+    "aria-label": "Room code",
+    value: room === DEFAULT_ROOM ? "" : room,
+  });
+  const makeBtn = el("button", { type: "button", class: "texty", text: "new stop" });
+  const joinBtn = el("button", { type: "button", class: "texty", text: "join" });
+  const parkBtn = el("button", { type: "button", class: "texty", text: "public park" });
+  const copyBtn = el("button", { type: "button", class: "texty", text: "copy link" });
+
+  function applyRoom(next) {
+    room = normalizeRoomCode(next);
+    state.room = room;
+    setRoomInUrl(room);
+    roomCode.textContent = room;
+    roomNote.textContent = roomHint(room);
+    if (joinInput.value.toUpperCase().replace(/[^A-Z]/g, "") !== room) {
+      joinInput.value = room === DEFAULT_ROOM ? "" : room;
+    }
+    hooks.remember();
+  }
+
+  makeBtn.addEventListener("click", () => {
+    applyRoom(makeRoomCode(4));
+    joinInput.value = room;
+  });
+  joinBtn.addEventListener("click", () => {
+    applyRoom(joinInput.value || DEFAULT_ROOM);
+  });
+  parkBtn.addEventListener("click", () => {
+    applyRoom(DEFAULT_ROOM);
+    joinInput.value = "";
+  });
+  joinInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      applyRoom(joinInput.value || DEFAULT_ROOM);
+    }
+  });
+  copyBtn.addEventListener("click", async () => {
+    const link = roomShareUrl(room);
+    try {
+      await navigator.clipboard.writeText(link);
+      copyBtn.textContent = "copied";
+      window.setTimeout(() => {
+        copyBtn.textContent = "copy link";
+      }, 1400);
+    } catch {
+      window.prompt("Copy this stop link", link);
+    }
+  });
+
+  const roomSlip = el("aside", { class: "slip room-slip", "aria-label": "Shared stop" },
+    el("span", { class: "pin", "aria-hidden": "true" }),
+    el("p", { class: "eyebrow", text: "this stop" }),
+    roomCode,
+    roomNote,
+    el("div", { class: "room-row" }, joinInput, joinBtn),
+    el("div", { class: "room-row" }, makeBtn, parkBtn, copyBtn),
+  );
 
   const actions = el("div", { class: "creator-actions" }, shuffle, sit);
   form.append(
@@ -158,19 +235,29 @@ export function mountCreator(host, state, hooks) {
   const mast = el("header", { class: "mast" },
     el("p", { class: "eyebrow", text: "field notes" }),
     el("h1", { text: "Bench Wait" }),
-    el("p", { class: "lede", text: "Seen from behind, facing the stop." }),
+    el("p", { class: "lede", text: "Seen from behind, facing the stop. Sit alone, or share a bench." }),
   );
   if (state.totalMs > 0) {
     mast.append(el("p", { class: "quiet", text: `Waited ${formatTotal(state.totalMs)} here, altogether.` }));
   }
 
   const layout = el("div", { class: "sketchbook" },
-    el("div", { class: "preview-col" }, preview, el("p", { class: "quiet caption", text: "Your back, on the bench." })),
+    el("div", { class: "preview-col" },
+      preview,
+      el("p", { class: "quiet caption", text: "Your back, on the bench." }),
+      roomSlip,
+    ),
     form,
   );
   host.append(mast, layout);
+  applyRoom(room);
   draw();
   const observer = new ResizeObserver(() => align());
   observer.observe(preview);
   return () => observer.disconnect();
+}
+
+function roomHint(room) {
+  if (room === DEFAULT_ROOM) return "the open park — anyone may sit";
+  return `private stop · share ?room=${room}`;
 }
