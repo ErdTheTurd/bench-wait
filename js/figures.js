@@ -7,13 +7,16 @@
 import { mulberry32 } from "./util.js";
 import { mix, shade } from "./palette.js";
 import { spline, glaze, ink, limb, paperBase, hatch, centroid } from "./brush.js";
+import { SHORT_HAIR, LONG_HAIR } from "./people.js";
 
 const INK = 1.2;
 
 const BUILD = {
-  slim: { w: 0.86, hip: 0.9, belly: 0 },
-  average: { w: 1, hip: 1, belly: 0.03 },
-  soft: { w: 1.12, hip: 1.2, belly: 0.14 },
+  slim: { w: 0.86, hip: 0.9, belly: 0, neck: 0, shoulder: 0 },
+  average: { w: 1, hip: 1, belly: 0.03, neck: 0, shoulder: 0 },
+  soft: { w: 1.12, hip: 1.2, belly: 0.14, neck: 0.01, shoulder: 0.02 },
+  // Broader back and a thicker nape — reads more masculine from behind.
+  broad: { w: 1.18, hip: 0.96, belly: 0.05, neck: 0.08, shoulder: 0.14 },
 };
 
 function rot(p, a, o = [0, 0]) {
@@ -328,18 +331,79 @@ function headOutline(turn) {
 
 function hairShape(style, rng) {
   const j = () => (rng() - 0.5) * 0.04;
+  // Buzz: a thin shell clinging to the skull — ears and nape stay open.
+  if (style === "buzz") {
+    return [
+      [0, -0.54], [0.22, -0.5], [0.36, -0.34], [0.39, -0.12], [0.37, 0.06], [0.3, 0.14, "c"],
+      [0.18, 0.18 + j()], [0.04, 0.2], [-0.1, 0.19 + j()], [-0.22, 0.15], [-0.3, 0.08, "c"],
+      [-0.37, 0.02], [-0.39, -0.14], [-0.36, -0.34], [-0.22, -0.5],
+    ];
+  }
+  // Fade: length on top, sides cut tight so the skull and ears read.
+  if (style === "fade") {
+    return [
+      [0.02, -0.64], [0.24, -0.58], [0.38, -0.4], [0.4, -0.16], [0.34, 0.02], [0.24, 0.08, "c"],
+      [0.12, 0.12], [0.0, 0.14], [-0.12, 0.12], [-0.22, 0.06], [-0.28, -0.02, "c"],
+      [-0.34, -0.1], [-0.38, -0.28], [-0.34, -0.48], [-0.18, -0.6],
+    ];
+  }
+  // Side part: clear part line, short all around, no collar hang.
+  if (style === "part") {
+    return [
+      [0.1, -0.6], [0.3, -0.56], [0.42, -0.38], [0.43, -0.12], [0.38, 0.08], [0.28, 0.14, "c"],
+      [0.14, 0.18], [0.0, 0.2], [-0.14, 0.17], [-0.26, 0.1], [-0.32, 0.02, "c"],
+      [-0.38, -0.08], [-0.4, -0.26], [-0.34, -0.46], [-0.14, -0.56], [0.0, -0.52],
+    ];
+  }
+  // Messy: short, uneven crown — tufts stay above the collar.
+  if (style === "messy") {
+    return [
+      [-0.06, -0.62], [0.12, -0.66 + j()], [0.28, -0.58], [0.4, -0.4], [0.44, -0.14],
+      [0.4, 0.06], [0.3, 0.14, "c"], [0.16, 0.18 + j()], [0.02, 0.2], [-0.12, 0.18],
+      [-0.26, 0.12], [-0.34, 0.02, "c"], [-0.4, -0.12], [-0.42, -0.32], [-0.34, -0.5],
+      [-0.18, -0.6],
+    ];
+  }
+  // Short coils: tight curls, skull-sized — not the long curls halo.
+  if (style === "coils") {
+    const pts = [];
+    const ph = rng() * 6;
+    let a = -Math.PI / 2;
+    while (a < Math.PI * 1.5 - 0.2) {
+      const step = 0.22 + rng() * 0.28;
+      const wob = 1 + 0.05 * Math.sin(2.4 * a + ph);
+      const ry = Math.sin(a) > 0.15 ? 0.34 : 0.48;
+      const rx = 0.46 * wob;
+      pts.push([Math.cos(a) * rx, -0.08 + Math.sin(a) * ry * wob]);
+      const mid = a + step / 2;
+      const puff = 1.04 + rng() * 0.08;
+      pts.push([Math.cos(mid) * rx * puff, -0.08 + Math.sin(mid) * ry * wob * puff]);
+      a += step;
+    }
+    return pts;
+  }
+  // Balding: open crown, a thicker horseshoe at the temples and nape.
+  if (style === "ring") {
+    return [
+      [0.32, -0.28], [0.4, -0.18], [0.46, -0.02], [0.48, 0.14], [0.42, 0.28], [0.28, 0.36],
+      [0.12, 0.4], [-0.06, 0.4], [-0.22, 0.36], [-0.36, 0.26], [-0.44, 0.1], [-0.46, -0.06],
+      [-0.4, -0.22], [-0.32, -0.3], [-0.24, -0.16], [-0.12, -0.02], [0.04, 0.04], [0.18, -0.02],
+      [0.28, -0.14],
+    ];
+  }
+  // Crop: short all over, sits above the collar, ears clear.
   if (style === "crop") {
     return [
-      [0, -0.57], [0.28, -0.52], [0.42, -0.33], [0.44, -0.08], [0.41, 0.1], [0.33, 0.13, "c"],
-      [0.27, 0.22], [0.17, 0.27 + j()], [0.06, 0.33], [-0.05, 0.31 + j()], [-0.17, 0.27], [-0.27, 0.22],
-      [-0.33, 0.13, "c"], [-0.41, 0.1], [-0.44, -0.08], [-0.42, -0.33], [-0.28, -0.52],
+      [0, -0.56], [0.26, -0.52], [0.4, -0.34], [0.42, -0.1], [0.38, 0.08], [0.28, 0.14, "c"],
+      [0.16, 0.2], [0.04, 0.22], [-0.1, 0.21], [-0.22, 0.16], [-0.3, 0.08, "c"],
+      [-0.38, 0.02], [-0.42, -0.14], [-0.4, -0.34], [-0.26, -0.52],
     ];
   }
   if (style === "side") {
     return [
-      [0.06, -0.63], [0.34, -0.58], [0.5, -0.4], [0.47, -0.12], [0.42, 0.08], [0.34, 0.13, "c"],
-      [0.26, 0.24], [0.12, 0.3], [-0.03, 0.31], [-0.17, 0.26], [-0.29, 0.18], [-0.35, 0.1, "c"],
-      [-0.43, 0.04], [-0.44, -0.18], [-0.38, -0.42], [-0.18, -0.57],
+      [0.06, -0.6], [0.32, -0.56], [0.46, -0.38], [0.45, -0.1], [0.38, 0.1], [0.28, 0.16, "c"],
+      [0.14, 0.22], [0.0, 0.24], [-0.14, 0.2], [-0.26, 0.12], [-0.32, 0.02, "c"],
+      [-0.4, -0.06], [-0.42, -0.24], [-0.36, -0.44], [-0.16, -0.56],
     ];
   }
   if (style === "bob") {
@@ -382,6 +446,7 @@ function hairShape(style, rng) {
       [-0.4, 0.08], [-0.43, -0.08], [-0.41, -0.32], [-0.27, -0.5],
     ];
   }
+  // bare / bald fringe at the nape
   return [
     [0.41, -0.06], [0.38, 0.14], [0.27, 0.27], [0.1, 0.32], [-0.1, 0.32], [-0.27, 0.27], [-0.38, 0.14],
     [-0.41, -0.06], [-0.33, 0.06], [-0.12, 0.14], [0.12, 0.14], [0.33, 0.06],
@@ -391,14 +456,16 @@ function hairShape(style, rng) {
 function hairStrands(style, rng) {
   const out = [];
   const whorl = [0.06, -0.3];
-  if (style === "bald") return out;
-  if (style === "curls") {
-    for (let i = 0; i < 16; i += 1) {
+  if (style === "bald" || style === "buzz" || style === "ring") return out;
+  if (style === "curls" || style === "coils") {
+    const count = style === "coils" ? 12 : 16;
+    const reach = style === "coils" ? 0.32 : 0.44;
+    for (let i = 0; i < count; i += 1) {
       const a = rng() * Math.PI * 2;
-      const rr = 0.12 + rng() * 0.44;
+      const rr = 0.1 + rng() * reach;
       const cx = Math.cos(a) * rr;
-      const cy = -0.14 + Math.sin(a) * rr * 0.9;
-      const s = 0.04 + rng() * 0.05;
+      const cy = -0.12 + Math.sin(a) * rr * (style === "coils" ? 0.75 : 0.9);
+      const s = (style === "coils" ? 0.03 : 0.04) + rng() * 0.04;
       const o = rng() * Math.PI * 2;
       const arc = [];
       for (let k = 0; k < 4; k += 1) {
@@ -409,19 +476,46 @@ function hairStrands(style, rng) {
     }
     return out;
   }
-  const n = style === "waves" ? 9 : style === "bob" ? 7 : 6;
+  if (style === "messy") {
+    for (let i = 0; i < 8; i += 1) {
+      const a = -Math.PI * 0.85 + (i / 7) * Math.PI * 0.75 + (rng() - 0.5) * 0.25;
+      const len = 0.16 + rng() * 0.14;
+      const sx = Math.cos(a) * 0.1;
+      const sy = -0.28 + Math.sin(a) * 0.06;
+      out.push([
+        [sx, sy],
+        [sx + Math.cos(a) * len * 0.45 + (rng() - 0.5) * 0.06, sy + Math.sin(a) * 0.05 + len * 0.35],
+        [sx + Math.cos(a) * len * 0.7 + (rng() - 0.5) * 0.08, sy + len * 0.7 + (rng() - 0.5) * 0.04],
+      ]);
+    }
+    return out;
+  }
+  if (style === "part") {
+    out.push([[0.08, -0.52], [0.1, -0.3], [0.09, -0.08]]);
+    for (let i = 0; i < 5; i += 1) {
+      const x0 = -0.22 + i * 0.12;
+      out.push([[x0, -0.4], [x0 + 0.04, -0.22], [x0 + 0.02, -0.05 + rng() * 0.04]]);
+    }
+    return out;
+  }
+  const short = SHORT_HAIR.has(style);
+  const n = style === "waves" ? 9 : style === "bob" ? 7 : short ? 5 : 6;
   for (let i = 0; i < n; i += 1) {
     const a = -Math.PI * 0.95 + (i / (n - 1)) * Math.PI * 0.9 + (rng() - 0.5) * 0.2;
     const dir = [Math.cos(a), Math.sin(a)];
-    const len = style === "waves" ? 0.7 + rng() * 0.5 : style === "bob" ? 0.5 + rng() * 0.25 : 0.32 + rng() * 0.12;
+    let len = 0.32 + rng() * 0.12;
+    if (style === "waves") len = 0.7 + rng() * 0.5;
+    else if (style === "bob") len = 0.5 + rng() * 0.25;
+    else if (style === "fade" || style === "crop") len = 0.18 + rng() * 0.1;
+    else if (short) len = 0.2 + rng() * 0.1;
     const start = [whorl[0] + dir[0] * 0.08, whorl[1] + dir[1] * 0.08];
     const pts = [start];
     for (let k = 1; k <= 3; k += 1) {
       const t = k / 3;
-      let x = whorl[0] + dir[0] * (0.08 + t * 0.4);
+      let x = whorl[0] + dir[0] * (0.08 + t * (short ? 0.22 : 0.4));
       let y = whorl[1] + dir[1] * 0.1 + t * len;
       if (style === "waves") x += Math.sin(t * 5 + i) * 0.05;
-      x += Math.sign(dir[0]) * t * 0.12;
+      x += Math.sign(dir[0] || 1) * t * (short ? 0.06 : 0.12);
       pts.push([x, y]);
     }
     out.push(pts);
@@ -436,7 +530,9 @@ function paintHead(P, cfg, H) {
   const a = Math.abs(t);
   const s = Math.sign(t) || 1;
   const T = (pts) => pts.map((p) => add(rot([p[0] * H.size, p[1] * H.size, p[2]], H.tilt), H.center));
-  const hasEars = ["crop", "bun", "side", "bald"].includes(cfg.hairStyle) || cfg.hat === "beanie";
+  const style = cfg.hairStyle;
+  const short = SHORT_HAIR.has(style);
+  const hasEars = short || style === "bun" || cfg.hat === "beanie";
 
   if (hasEars && cfg.hat !== "beanie") {
     for (const side of [-1, 1]) {
@@ -467,28 +563,64 @@ function paintHead(P, cfg, H) {
     inkW: 1.05,
   });
 
-  if (a > 0.55 && !["waves", "bob", "curls"].includes(cfg.hairStyle)) {
+  if (a > 0.55 && !LONG_HAIR.has(style)) {
     P.line(T([[s * (0.36 + 0.05 * a), -0.04], [s * (0.43 + 0.05 * a), -0.06]]), { width: 0.8, alpha: 0.7 });
     P.line(T([[s * (0.4 + 0.06 * a), 0.0], [s * (0.47 + 0.06 * a), 0.03]]), { width: 0.6, alpha: 0.6 });
   }
 
-  const style = cfg.hairStyle;
   const hair = hairShape(style, rng);
   if (style === "bald") {
     P.part(T(hair), { color: c.hair, alpha: 0.4, base: false, inkW: 0.5, breaks: 0.6, edge: 0.3 });
     P.wash(T([[-0.2, -0.4], [0.05, -0.46], [0.08, -0.32], [-0.18, -0.28]]), c.skinShadow, { alpha: 0.18 });
+  } else if (style === "ring") {
+    // Open crown with a thicker horseshoe of hair — classic balding from behind.
+    P.wash(T([[-0.22, -0.42], [0.06, -0.48], [0.1, -0.28], [-0.2, -0.24]]), c.skinShadow, { alpha: 0.22 });
+    P.part(T(hair), {
+      color: c.hair,
+      alpha: 0.86,
+      shadow: c.cool,
+      shadowPts: T([[-0.5, 0.0], [0.5, 0.0], [0.55, 0.4], [-0.55, 0.4]]),
+      shadowAlpha: 0.4,
+      inkW: 1.0,
+      breaks: 0.5,
+    });
+    P.line(T([[-0.3, -0.2], [-0.18, -0.05], [0.02, 0.02], [0.2, -0.06], [0.32, -0.18]]), {
+      width: 0.7, alpha: 0.55, breaks: 0.35,
+    });
+  } else if (style === "buzz") {
+    const pts = T(hair);
+    P.part(pts, {
+      color: c.hair,
+      alpha: 0.55,
+      base: false,
+      shadow: c.cool,
+      shadowPts: T([[-0.4, -0.1], [0.4, -0.12], [0.35, 0.2], [-0.35, 0.2]]),
+      shadowAlpha: 0.28,
+      inkW: 0.75,
+      breaks: 0.55,
+      edge: 0.35,
+    });
+    // Soft grain suggesting clipped stubble on the crown.
+    for (let i = 0; i < 7; i += 1) {
+      const x = -0.22 + i * 0.07 + (rng() - 0.5) * 0.02;
+      P.line(T([[x, -0.36], [x + 0.01, -0.18]]), { width: 0.35, alpha: 0.28, breaks: 0 });
+    }
   } else {
     const pts = T(hair);
     P.part(pts, {
       color: c.hair,
-      alpha: 0.88,
+      alpha: short ? 0.82 : 0.88,
       shadow: c.cool,
-      shadowPts: T([[-0.7, 0.05], [0.0, 0.12], [0.7, -0.05], [0.8, 1.3], [-0.8, 1.3]]),
+      shadowPts: T(short
+        ? [[-0.55, -0.05], [0.0, 0.02], [0.55, -0.08], [0.5, 0.35], [-0.5, 0.35]]
+        : [[-0.7, 0.05], [0.0, 0.12], [0.7, -0.05], [0.8, 1.3], [-0.8, 1.3]]),
       shadowAlpha: 0.45,
-      inkW: 1.1,
+      inkW: short ? 1.0 : 1.1,
       breaks: 0.45,
     });
-    for (const st of hairStrands(style, rng)) P.line(T(st), { width: 0.65, alpha: 0.55, breaks: 0.4 });
+    for (const st of hairStrands(style, rng)) {
+      P.line(T(st), { width: short ? 0.55 : 0.65, alpha: 0.55, breaks: 0.4 });
+    }
     if (style === "bun") {
       const bun = [];
       for (let i = 0; i < 9; i += 1) {
@@ -502,6 +634,9 @@ function paintHead(P, cfg, H) {
         inkW: 1.1,
       });
       P.line(T([[-0.08, -0.52], [0.02, -0.58], [0.13, -0.5]]), { width: 0.6, alpha: 0.6 });
+    }
+    if (style === "part") {
+      P.line(T([[0.08, -0.55], [0.1, -0.28], [0.09, 0.02]]), { width: 0.85, alpha: 0.65, breaks: 0.2 });
     }
   }
 
@@ -532,7 +667,8 @@ function paintHat(P, cfg, T, rng, headPts) {
       shadowPts: T([[0.1, -0.7], [0.7, -0.6], [0.7, 0.2], [0.05, 0.2]]),
       shadowAlpha: 0.4,
     });
-    P.part(T([[-0.14, 0.02, "c"], [-0.11, -0.15], [0, -0.19], [0.11, -0.15], [0.14, 0.02, "c"]]), {
+    // Short hair peeking under the back of the cap.
+    P.part(T([[-0.16, 0.02, "c"], [-0.12, -0.12], [0, -0.16], [0.12, -0.12], [0.16, 0.02, "c"]]), {
       color: c.hair,
       alpha: 0.85,
       inkW: 0.8,
@@ -556,6 +692,14 @@ function paintHat(P, cfg, T, rng, headPts) {
       const x = i * 0.1 + (rng() - 0.5) * 0.02;
       P.line(T([[x, -0.07], [x * 1.02, 0.12]]), { width: 0.5, alpha: 0.35, breaks: 0 });
     }
+    // A little short hair at the nape under the cuff.
+    P.part(T([[-0.18, 0.12, "c"], [-0.1, 0.2], [0, 0.22], [0.1, 0.2], [0.18, 0.12, "c"]]), {
+      color: c.hair,
+      alpha: 0.7,
+      base: false,
+      inkW: 0.55,
+      breaks: 0.4,
+    });
   } else if (hat === "brim") {
     const crown = [[-0.36, -0.18], [-0.35, -0.48], [-0.12, -0.62], [0.14, -0.6], [0.35, -0.48], [0.37, -0.18]];
     P.part(T(crown), {
@@ -732,8 +876,8 @@ export function paintSitting(ctx, cfg, idle, colors, frame) {
   const tiltS = (r() - 0.5) * 0.12 + (pose.tilt > 0 ? 0.06 : pose.tilt < 0 ? -0.06 : 0) + pose.lean * 0.8;
   const g = {
     B,
-    nw: 0.17 + 0.02 * B.w,
-    sh: 0.8 * B.w + bulk,
+    nw: 0.17 + 0.02 * B.w + (B.neck || 0),
+    sh: 0.8 * B.w + bulk + (B.shoulder || 0),
     neckY: -2.76 + 0.32 * pose.slump,
     shY: -2.3 + 0.16 * pose.slump - pose.hunch,
     tiltL: -tiltS / 2 + (pose.arms[0] === "plant" ? -0.08 : 0),
@@ -963,8 +1107,8 @@ export function paintStanding(ctx, cfg, idle, colors, frame) {
   const bulk = cfg.top === "coat" ? 0.06 : cfg.top === "sweater" || cfg.top === "vest" ? 0.04 : 0;
   const shift = wgt * 0.14;
 
-  const sh = 0.9 * B.w + bulk;
-  const nw = 0.19 + 0.02 * B.w;
+  const sh = 0.9 * B.w + bulk + (B.shoulder || 0);
+  const nw = 0.19 + 0.02 * B.w + (B.neck || 0);
   const neckY = -5.78 + 0.2 * pose.slump;
   const shYs = (s) => -5.55 + 0.08 * pose.slump + (s === wgt ? 0.07 : -0.02);
   const waistY = -4.3;

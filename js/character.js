@@ -11,7 +11,7 @@ const SIT_HEAD = 40;
 const STAND_HEAD = 35;
 
 export function measure(pose, body = "average") {
-  const k = body === "slim" ? 0.88 : body === "soft" ? 1.14 : 1;
+  const k = body === "slim" ? 0.88 : body === "soft" ? 1.14 : body === "broad" ? 1.16 : 1;
   return pose === "stand" ? measureStand(k) : measureSit(k);
 }
 
