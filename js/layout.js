@@ -14,6 +14,9 @@ const WIDE = {
     { id: "sit-l", pose: "sit", x: 468, z: 3 },
     { id: "sit-r", pose: "sit", x: 932, z: 4 },
     { id: "stand-r", pose: "stand", x: 1216, z: 2 },
+    // Overflow when a shared stop gets crowded (player + 5 others = 6).
+    { id: "stand-far-l", pose: "stand", x: 72, z: 1 },
+    { id: "stand-far-r", pose: "stand", x: 1330, z: 1 },
   ],
 };
 
@@ -29,6 +32,8 @@ const COZY = {
   slots: [
     { id: "sit-l", pose: "sit", x: 175, z: 3 },
     { id: "stand-r", pose: "stand", x: 590, z: 2 },
+    { id: "stand-l", pose: "stand", x: 48, z: 1 },
+    { id: "stand-far-r", pose: "stand", x: 720, z: 1 },
   ],
 };
 

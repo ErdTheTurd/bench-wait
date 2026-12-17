@@ -12,11 +12,19 @@ python3 -m http.server 4173
 
 Open `http://localhost:4173`.
 
-- Draw a person: shape, skin, hair, face, clothes, and a few things they carry. **Try another** shuffles the drawing. **Sit down** keeps them on this device.
-- On the bench, your own wait counts up. Other people arrive, wait, and leave when a bus, a bicycle, or a dog comes. Tap or hover a tag to read what they are doing.
-- Pass the time with **count the pigeons**, **catch the leaves**, or **the notebook** (a scratched game of tic-tac-toe).
+- Draw a person: shape, skin, hair, face, clothes, and a few things they carry. **shuffle** redraws them. **sit** keeps them on this device.
+- On the bench, your own wait counts up. Other people arrive, wait, and leave when a bus, a bicycle, or a dog comes. Tap a tag to read what they are doing.
+- Pass the time with **pigeons**, **leaves**, or **notebook** (tic-tac-toe).
 - **Sound** is off until you turn it on. It is a soft generated hush, not a recording.
-- The person and the total time waited are stored in `localStorage` under `bench-wait-v1`.
+- The person and the total time waited are stored in `localStorage` under `bench-wait-v1` (still compatible if you already have a save).
+
+### Shared stops
+
+The park can hold more than one real person. Create a short stop code, join with a code, or open a link like `?room=ABCD`. The public default is `PARK`.
+
+Real players sit (or stand) on the bench together via Supabase Realtime — presence for who is there and how long they have waited, broadcast for small moments like a wave. Empty seats are still filled with sketched waiters so the stop never looks deserted. Fellow waiters get a dashed paper tag with a small rust blot. If the line cannot connect, the game falls back to single-player.
+
+Only the publishable Supabase key lives in the client. Channel names are always `bench-wait:<room>`.
 
 Mouse and touch both work. On a narrow screen the stop tightens around the bench.
 

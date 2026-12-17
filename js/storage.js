@@ -1,4 +1,5 @@
 import { sanitize } from "./people.js";
+import { DEFAULT_ROOM, normalizeRoomCode } from "./room.js";
 
 const KEY = "bench-wait-v1";
 
@@ -16,12 +17,16 @@ function readRaw() {
 export function loadGame() {
   const saved = readRaw();
   const hasCharacter = Boolean(saved && saved.character);
+  const room = saved && saved.room
+    ? normalizeRoomCode(saved.room)
+    : DEFAULT_ROOM;
   return {
     character: sanitize(hasCharacter ? saved.character : null),
     totalMs: saved && Number.isFinite(saved.totalMs) ? Math.max(0, saved.totalMs) : 0,
     sessionMs: saved && saved.sitting && Number.isFinite(saved.sessionMs) ? Math.max(0, saved.sessionMs) : 0,
     sitting: Boolean(saved && saved.sitting && hasCharacter),
     sound: Boolean(saved && saved.sound),
+    room,
     hasCharacter,
   };
 }
@@ -34,6 +39,7 @@ export function saveGame(state) {
     sessionMs: state.sitting ? Math.max(0, Math.round(state.sessionMs || 0)) : 0,
     sitting: Boolean(state.sitting),
     sound: Boolean(state.sound),
+    room: normalizeRoomCode(state.room || DEFAULT_ROOM),
   };
   try {
     localStorage.setItem(KEY, JSON.stringify(data));

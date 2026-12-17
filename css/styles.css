@@ -498,6 +498,82 @@ fieldset.sub legend { font-size: 1.35rem; color: var(--ink-soft); }
 .who { font-size: 2rem; margin: 0; line-height: 0.85; }
 .clock { font-family: var(--font-display); font-size: 1.8rem; margin: 0.1rem 0 0; line-height: 1; }
 .pass { font-size: 1.5rem; }
+.stop-line { margin-top: 0.2rem; font-size: 0.9rem; }
+
+.room-slip {
+  position: relative;
+  margin-top: 0.85rem;
+  padding: 0.55rem 0.7rem 0.65rem;
+  transform: rotate(-0.8deg);
+  max-width: 100%;
+}
+
+.room-slip .pin { left: 14px; }
+
+.room-code {
+  font-family: var(--font-display);
+  font-size: 2.35rem;
+  line-height: 0.9;
+  margin: 0.05rem 0 0.15rem;
+  letter-spacing: 0.08em;
+}
+
+.room-note { margin: 0 0 0.45rem; }
+
+.room-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.55rem;
+  align-items: center;
+  margin-top: 0.25rem;
+}
+
+.room-input {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  background: transparent;
+  border: none;
+  border-bottom: 1.5px solid var(--ink);
+  border-radius: 0;
+  padding: 0.1rem 0.15rem 0.15rem;
+  width: 5.5rem;
+}
+
+.tag-fellow {
+  border-style: dashed;
+  border-width: 1.5px;
+}
+
+.tag-fellow::after {
+  content: "";
+  position: absolute;
+  right: -3px;
+  top: -3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 45% 55% 50% 40%;
+  background: var(--rust);
+  border: 1px solid var(--ink);
+  opacity: 0.85;
+}
+
+.bench-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 4.6rem;
+  transform: translateX(-50%) rotate(-0.6deg);
+  z-index: 20;
+  margin: 0;
+  padding: 0.25rem 0.7rem 0.35rem;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--ink) 12%, transparent);
+  pointer-events: none;
+}
 
 .sign-word {
   font-family: var(--font-display);
@@ -813,6 +889,7 @@ fieldset.sub legend { font-size: 1.35rem; color: var(--ink-soft); }
   .from-left { animation: pull-left 3.2s ease forwards; }
   .from-right { animation: pull-right 3.2s ease forwards; }
   .drifter { animation-name: fall; animation-timing-function: linear; animation-iteration-count: infinite; }
+  .actor-pop.waving { animation: soft-wave 0.7s ease-in-out 3; }
 }
 
 @keyframes arrive {
@@ -844,6 +921,12 @@ fieldset.sub legend { font-size: 1.35rem; color: var(--ink-soft); }
 
 @keyframes tuck {
   to { transform: translateY(30px) scale(0.4); opacity: 0; }
+}
+
+@keyframes soft-wave {
+  0%, 100% { transform: rotate(0deg); }
+  40% { transform: rotate(-2.2deg) translateY(-2px); }
+  70% { transform: rotate(1.6deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {
