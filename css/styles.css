@@ -285,7 +285,49 @@ p { margin: 0.25rem 0; }
   z-index: 1;
 }
 
-.person-wrap svg, .actor svg { width: 100%; height: auto; display: block; overflow: visible; }
+.person-wrap canvas, .person-wrap .person, .actor .person, .actor canvas.person-canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.preview-wash, .park-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.park .drifter {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 48px;
+  height: 48px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.drift-leaf { width: 100%; height: 100%; display: block; }
+
+.person.breathe {
+  animation: person-breathe 5.2s ease-in-out infinite;
+  animation-delay: var(--breath-delay, 0s);
+  transform-origin: 50% 62%;
+}
+
+.person.pose-stand.breathe { transform-origin: 50% 95%; }
+
+/* A breath lifts the shoulders; every so often the weight settles to one side. */
+@keyframes person-breathe {
+  0%, 100% { transform: translateY(0) scaleY(1) rotate(0deg); }
+  40% { transform: translateY(-1px) scaleY(1.008) rotate(0deg); }
+  70% { transform: translateY(0) scaleY(1) rotate(0.5deg); }
+  85% { transform: translateY(0) scaleY(1) rotate(0.3deg); }
+}
 
 .caption { margin-top: 0.45rem; }
 
@@ -340,9 +382,25 @@ fieldset.sub legend { font-size: 1.35rem; color: var(--ink-soft); }
 
 .stage { position: relative; }
 
-.park, .actors { position: absolute; inset: 0; width: 100%; height: 100%; }
+.park, .actors, .bench-fore {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
 
-.actors { pointer-events: none; }
+.park-canvas, .bench-fore-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.actors { pointer-events: none; z-index: 8; }
+
+.bench-fore {
+  pointer-events: none;
+  z-index: 5;
+}
 
 .actor {
   position: absolute;
@@ -486,7 +544,7 @@ fieldset.sub legend { font-size: 1.35rem; color: var(--ink-soft); }
 .yard {
   position: relative;
   height: 250px;
-  background: var(--sage);
+  background: var(--paper);
   border: 1.5px solid var(--ink);
   overflow: hidden;
   margin: 0.4rem 0 0.7rem;
@@ -546,7 +604,7 @@ fieldset.sub legend { font-size: 1.35rem; color: var(--ink-soft); }
   position: relative;
   height: 360px;
   overflow: hidden;
-  background: var(--blue);
+  background: var(--paper);
   border: 1.5px solid var(--ink);
   margin-bottom: 0.6rem;
 }
@@ -652,8 +710,6 @@ fieldset.sub legend { font-size: 1.35rem; color: var(--ink-soft); }
 .from-left { left: 1%; }
 .from-right { right: 1%; }
 
-.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
-
 .grain {
   position: fixed;
   inset: 0;
@@ -662,7 +718,7 @@ fieldset.sub legend { font-size: 1.35rem; color: var(--ink-soft); }
   pointer-events: none;
   z-index: 50;
   mix-blend-mode: multiply;
-  opacity: 0.55;
+  opacity: 0.42;
 }
 
 .noscript { padding: 2rem; }
@@ -757,20 +813,15 @@ fieldset.sub legend { font-size: 1.35rem; color: var(--ink-soft); }
   .from-left { animation: pull-left 3.2s ease forwards; }
   .from-right { animation: pull-right 3.2s ease forwards; }
   .drifter { animation-name: fall; animation-timing-function: linear; animation-iteration-count: infinite; }
-  .pigeon-head {
-    transform-box: fill-box;
-    transform-origin: 35% 75%;
-    animation: peck 2.8s ease-in-out infinite;
-  }
 }
 
 @keyframes arrive {
-  from { opacity: 0; transform: translateY(12px); }
+  from { opacity: 0; transform: translateX(var(--enter, -40px)); }
   to { opacity: 1; transform: none; }
 }
 
 @keyframes walkoff {
-  to { opacity: 0; transform: translate(28px, -18px); }
+  to { opacity: 0; transform: translateY(-36px) scale(0.94); }
 }
 
 @keyframes pull-left {
@@ -789,12 +840,6 @@ fieldset.sub legend { font-size: 1.35rem; color: var(--ink-soft); }
   0% { transform: translate(var(--x), -40px) rotate(-10deg); opacity: 0; }
   14% { opacity: 0.85; }
   100% { transform: translate(calc(var(--x) + 40px), 700px) rotate(32deg); opacity: 0.15; }
-}
-
-@keyframes peck {
-  0%, 58%, 100% { transform: rotate(0deg); }
-  74% { transform: rotate(18deg); }
-  86% { transform: rotate(12deg); }
 }
 
 @keyframes tuck {

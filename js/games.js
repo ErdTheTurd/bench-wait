@@ -1,6 +1,7 @@
 import { el, svgEl, mulberry32 } from "./util.js";
-import { palette } from "./palette.js";
-import { drawPigeon, drawLeaf } from "./draw.js";
+import { palette, mix } from "./palette.js";
+import { leafSprite, pigeonSprite } from "./draw.js";
+import { bake, multiplyPaper, skyWash } from "./watercolor.js";
 
 const LINES = [
   [0, 1, 2], [3, 4, 5], [6, 7, 8],
@@ -54,13 +55,32 @@ function sheet(title, lede, onBack) {
   return { root, body, back, copy };
 }
 
-function pigeonSvg(seed, flip) {
-  const svg = svgEl("svg", { viewBox: "-36 -28 78 68", class: "mini-pigeon" });
-  const fills = svgEl("g", { filter: "url(#bleed)" }, svg);
-  const lines = svgEl("g", {}, svg);
-  drawPigeon(fills, lines, 0, 0, seed, 1, flip);
-  return svg;
+function pigeonImg(seed, flip) {
+  const baked = pigeonSprite(seed, flip, 84);
+  const img = new Image();
+  img.src = baked.toDataURL("image/png");
+  img.className = "mini-pigeon";
+  img.alt = "";
+  return img;
 }
+
+function yardWash() {
+  const baked = bake("yard-wash", 400, 250, (ctx) => {
+    const c = palette();
+    skyWash(ctx, 400, 250, mix(c.paper, c.dusk, 0.45), c.dusk, 91);
+    ctx.fillStyle = c.moss;
+    ctx.globalAlpha = 0.85;
+    ctx.fillRect(0, 180, 400, 70);
+    ctx.globalAlpha = 1;
+    multiplyPaper(ctx, 400, 250, 0.3);
+  });
+  const img = new Image();
+  img.src = baked.toDataURL("image/png");
+  img.className = "yard-wash";
+  img.alt = "";
+  return img;
+}
+
 
 export function mountPigeons(host, onBack) {
   let stopped = false;
@@ -80,12 +100,15 @@ export function mountPigeons(host, onBack) {
     body.replaceChildren();
     const actual = 4 + Math.floor(Math.random() * 5);
     const yard = el("div", { class: "yard" });
+    const wash = yardWash();
+    wash.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;";
+    yard.append(wash);
     const post = el("div", { class: "yard-post", "aria-hidden": "true" });
     yard.append(post);
     const pigeons = [];
     for (let i = 0; i < actual; i += 1) {
       const wrap = el("div", { class: i === actual - 1 ? "pigeon-wrap behind" : "pigeon-wrap" });
-      wrap.append(pigeonSvg(200 + round * 20 + i, i % 2 === 0));
+      wrap.append(pigeonImg(200 + round * 20 + i, i % 2 === 0));
       const bird = {
         el: wrap,
         x: 8 + Math.random() * 68,
@@ -190,10 +213,13 @@ export function mountPigeons(host, onBack) {
   return () => { stopped = true; window.cancelAnimationFrame(frame); };
 }
 
-function leafSvg(seed, color) {
-  const svg = svgEl("svg", { viewBox: "-18 -20 36 40", class: "mini-leaf" });
-  drawLeaf(svg, svg, 0, 0, seed, 1, color, 0);
-  return svg;
+function leafImg(seed, color) {
+  const baked = leafSprite(seed, color, 64);
+  const img = new Image();
+  img.src = baked.toDataURL("image/png");
+  img.className = "mini-leaf";
+  img.alt = "";
+  return img;
 }
 
 export function mountLeaves(host, onBack) {
@@ -215,14 +241,19 @@ export function mountLeaves(host, onBack) {
     let spawned = 0;
     const leaves = [];
     const field = el("div", { class: "leaf-field" });
-    const branch = svgEl("svg", { class: "branch", viewBox: "0 0 600 80", "aria-hidden": "true" });
-    svgEl("path", {
-      d: "M 10 20 Q 180 60 320 28 T 590 40",
-      fill: "none",
-      stroke: colors.bark,
-      "stroke-width": 8,
-      "stroke-linecap": "round",
-    }, branch);
+    const branch = document.createElement("canvas");
+    branch.width = 600;
+    branch.height = 80;
+    branch.className = "branch";
+    const bctx = branch.getContext("2d");
+    bctx.strokeStyle = colors.bark;
+    bctx.lineWidth = 8;
+    bctx.lineCap = "round";
+    bctx.beginPath();
+    bctx.moveTo(10, 20);
+    bctx.quadraticCurveTo(180, 60, 320, 28);
+    bctx.quadraticCurveTo(450, 10, 590, 40);
+    bctx.stroke();
     field.append(branch);
     const hud = el("div", { class: "leaf-hud" });
     const count = el("span", { class: "stepper-num", text: "0" });
@@ -253,7 +284,7 @@ export function mountLeaves(host, onBack) {
     const spawn = () => {
       const button = el("button", { class: "leaf", type: "button", "aria-label": "falling leaf" });
       const color = paletteLeaves[spawned % paletteLeaves.length];
-      button.append(leafSvg(300 + spawned, color));
+      button.append(leafImg(300 + spawned, color));
       const leaf = {
         el: button,
         x: 6 + Math.random() * 84,

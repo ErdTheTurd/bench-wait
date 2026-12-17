@@ -53,7 +53,7 @@ export function palette() {
     mix(ink, rust, 0.42),
     mix(rust, paper, 0.28),
     mix(ink, moss, 0.45),
-    mix(paper, ink, 0.22),
+    mix(paper, ink, 0.36),
   ];
   const cloths = [dusk, moss, rust, ink, paper];
   cache = {

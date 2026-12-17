@@ -5,7 +5,7 @@ const WIDE = {
   w: 1400,
   h: 800,
   groundY: 655,
-  actorW: 214,
+  actorW: 196,
   playerX: 700,
   maxNpc: 3,
   bench: { x1: 360, x2: 1060 },
@@ -22,7 +22,7 @@ const COZY = {
   w: 780,
   h: 860,
   groundY: 700,
-  actorW: 228,
+  actorW: 208,
   playerX: 360,
   maxNpc: 2,
   bench: { x1: 120, x2: 560 },
@@ -38,14 +38,17 @@ export function layoutFor(width) {
   const stand = measure("stand", "average");
   const scale = base.actorW / sit.w;
   const hipY = base.groundY - (sit.footY - sit.hipY) * scale;
-  return { ...base, sit, stand, scale, hipY };
+  const seatAlignY = hipY + 18;
+  return { ...base, sit, stand, scale, hipY, seatAlignY };
 }
 
 export function actorBox(layout, x, pose) {
   const m = pose === "stand" ? layout.stand : layout.sit;
   const scale = layout.actorW / m.w;
-  const pad = (m.h - m.footY) * scale;
-  const svgBottom = layout.groundY + pad;
+  const anchor = m.anchorY ?? m.footY;
+  const pad = (m.h - anchor) * scale;
+  const alignY = pose === "sit" ? layout.seatAlignY : layout.groundY;
+  const svgBottom = alignY + pad;
   return {
     left: `${(x / layout.w) * 100}%`,
     bottom: `${((layout.h - svgBottom) / layout.h) * 100}%`,
