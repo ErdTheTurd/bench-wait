@@ -8,9 +8,9 @@ import { openGame } from "./games.js";
 import { paperTap } from "./audio.js";
 
 const OPENING = [
-  { preset: 0, idle: "read", minutes: 12, want: ["sit-l", "sit-r"] },
-  { preset: 1, idle: "doze", minutes: 5, want: ["sit-r", "sit-l"] },
-  { preset: 2, idle: "breathe", minutes: 8, want: ["stand-l", "stand-r"] },
+  { preset: 4, idle: "read", minutes: 12, want: ["sit-l", "sit-r"] }, // Petra — waves
+  { preset: 9, idle: "breathe", minutes: 8, want: ["stand-l", "stand-r"] }, // Otto — fade
+  { preset: 5, idle: "doze", minutes: 5, want: ["sit-r", "sit-l"] }, // Len — balding ring
 ];
 
 export function mountBench(host, state, hooks) {
